@@ -1,0 +1,94 @@
+# Chạy SEO-GEO self-host: docker compose up -d
+# Mặc định STORAGE_DRIVER=file (.data trên volume). Khi cutover Postgres: đặt STORAGE_DRIVER=prisma
+# trong .env (xem docs/POSTGRES-MIGRATION.md) — KHÔNG cần sửa file này.
+services:
+  app:
+    build: .
+    ports:
+      - '3000:3000'
+    environment:
+      # BẮT BUỘC ở production: 32 byte base64 (vd: openssl rand -base64 32)
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Đặt ENCRYPTION_KEY trong .env}
+      # URL CÔNG KHAI của app (vd https://demo.noti.vn) — dùng dựng link tuyệt đối: redirect
+      # link chia sẻ, thẻ OG, link trong email, ảnh /generated/... Đặt trong .env khi chạy sau
+      # reverse-proxy; bỏ trống thì app tự suy từ X-Forwarded-Host (Caddy đặt sẵn, Nginx phải
+      # tự thêm proxy_set_header X-Forwarded-Host).
+      APP_URL: ${APP_URL:-}
+      # Email chủ nền tảng (superadmin) — phân tách bằng dấu phẩy. THIẾU biến này thì không ai vào
+      # được trang Quản trị nền tảng /admin (kể cả owner). Lấy từ .env.
+      SUPERADMIN_EMAILS: ${SUPERADMIN_EMAILS:-}
+      # Đa ngôn ngữ (tùy chọn — có mặc định trong code nếu bỏ trống).
+      SUPPORTED_LOCALES: ${SUPPORTED_LOCALES:-}
+      DEFAULT_LOCALE: ${DEFAULT_LOCALE:-}
+      # Tùy chọn: khóa tự đăng ký sau khi có tài khoản đầu tiên
+      DISABLE_SELF_REGISTRATION: ${DISABLE_SELF_REGISTRATION:-false}
+      # Bí mật để worker/cron gọi /api/jobs/run (lịch đăng). Sinh: openssl rand -hex 16
+      CRON_SECRET: ${CRON_SECRET:?Đặt CRON_SECRET trong .env}
+      # Backend lưu trữ: 'file' (mặc định) | 'prisma' (Postgres, sau khi đã migrate dữ liệu).
+      STORAGE_DRIVER: ${STORAGE_DRIVER:-file}
+      # Mật khẩu Postgres KHÔNG hardcode — lấy từ .env (mặc định 'seogeo' chỉ để chạy dev nhanh).
+      DATABASE_URL: postgresql://seogeo:${POSTGRES_PASSWORD:-seogeo}@db:5432/seogeo
+      REDIS_URL: redis://redis:6379
+    volumes:
+      - app-data:/app/.data
+      - app-media:/app/public/generated
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/api/healthz').then(r=>process.exit(r.status===200?0:1)).catch(()=>process.exit(1))"
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped
+
+  # Worker LỊCH ĐĂNG: định kỳ gọi /api/jobs/run của app để đăng bài đến hạn.
+  worker:
+    build: .
+    command: ['node', 'scripts/worker.mjs']
+    environment:
+      APP_URL: http://app:3000
+      CRON_SECRET: ${CRON_SECRET:?Đặt CRON_SECRET trong .env}
+      WORKER_INTERVAL_MS: ${WORKER_INTERVAL_MS:-60000}
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: seogeo
+      # Mật khẩu lấy từ .env; ở production BẮT BUỘC đặt POSTGRES_PASSWORD mạnh (xem prod overlay).
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-seogeo}
+      POSTGRES_DB: seogeo
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U seogeo -d seogeo']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  app-data:
+  app-media:
+  db-data:
