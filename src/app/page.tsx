@@ -10,7 +10,7 @@ import { localeNames } from '@/i18n/config';
 import './home.css';
 import { HomeLangSwitcher } from './HomeLangSwitcher';
 import { LandingMotion } from './LandingMotion';
-import { FeatureIcon, StepIcon } from './landing-art';
+import { CheckIcon, FeatureIcon, StarIcon, StepIcon } from './landing-art';
 import { WorkflowDemo } from './WorkflowDemo';
 import { getHomeStrings, pickHomeLocale } from './home-strings';
 import { landingPalette } from './landing-color';
@@ -26,6 +26,8 @@ type BillingHomeText = {
   subtitle: string;
   register: string;
   unlimited: string;
+  enterpriseLabel: string; // nhãn bậc gói ở panel quyền lợi ("Enterprise" — giữ nguyên thuật ngữ)
+  trialCta: string; // nút CTA của panel quyền lợi → mở trang mua gói (/billing)
   // Bảng giá theo CHU KỲ của gói Liên hệ — khớp 1:1 với trang /billing.
   cyclePlanTitle: string; // "Gói {n} tháng"
   perMonthApprox: string; // "~{amount}/tháng"
@@ -52,6 +54,8 @@ const BILLING_HOME: Record<string, BillingHomeText> = {
     title: 'Th\u00f4ng tin c\u00e1c g\u00f3i c\u01b0\u1edbc',
     subtitle: 'D\u1eef li\u1ec7u g\u00f3i \u0111\u01b0\u1ee3c \u0111\u1ed3ng b\u1ed9 v\u1edbi trang Billing: b\u00e0i AI, b\u00e1o c\u00e1o Social, s\u1ed1 biz, nh\u00e2n vi\u00ean v\u00e0 c\u00e1c t\u00ednh n\u0103ng n\u00e2ng cao.',    register: '\u0110\u0103ng k\u00fd ngay',
     unlimited: 'Kh\u00f4ng gi\u1edbi h\u1ea1n',
+    enterpriseLabel: 'Enterprise',
+    trialCta: '\u0110\u0103ng k\u00fd d\u00f9ng th\u1eed',
     cyclePlanTitle: 'G\u00f3i {n} th\u00e1ng',
     perMonthApprox: '~{amount}/th\u00e1ng',
     saveBadge: 'Ti\u1ebft ki\u1ec7m ~{pct}%',
@@ -74,6 +78,8 @@ const BILLING_HOME: Record<string, BillingHomeText> = {
     title: 'Flexible plans for every stage of growth',
     subtitle: 'Plan details are synced with Billing: AI articles, Social reports, bizes, seats and advanced features.',    register: 'Sign up now',
     unlimited: 'Unlimited',
+    enterpriseLabel: 'Enterprise',
+    trialCta: 'Start free trial',
     cyclePlanTitle: '{n}-month plan',
     perMonthApprox: '~{amount}/month',
     saveBadge: 'Save ~{pct}%',
@@ -384,42 +390,67 @@ export default async function HomePage(
             <h2 className="lp-h2 lp-reveal">{priceText.title}</h2>
             <p className="lp-lead lp-reveal">{priceText.subtitle}</p>
             {/* Một gói duy nhất (Liên hệ), bán theo 3 chu kỳ 3/6/12 tháng — GIỐNG /billing, cùng
-              nguồn giá contactCycles() nên không thể lệch. Quyền lợi lấy từ gói enterprise. */}
-            <div className="lp-pricing lp-pricing--cycles lp-reveal">
-              {contactCycles().map((c) => {
-                const features = planFeatures(plans.enterprise, nf, priceText).slice(0, 7);
-                return (
-                  <article className={`lp-price-card${c.featured ? ' lp-price-card--featured' : ''}`} key={c.months}>
-                    <div className="lp-price-card__body">
-                      <h3 className="lp-price-card__name">
+              nguồn giá contactCycles() nên không thể lệch. Bố cục 2 cột: TRÁI = quyền lợi (lấy từ
+              gói enterprise) + CTA dùng thử; PHẢI = 3 chu kỳ xếp dọc, chu kỳ chủ lực nổi bật. */}
+            <div className="lp-pricing2 lp-reveal">
+              <aside className="lp-plan-panel">
+                <div className="lp-plan-panel__head">
+                  <span className="lp-plan-panel__eyebrow">{priceText.enterpriseLabel}</span>
+                  <h3 className="lp-plan-panel__title">{priceText.unlimited}</h3>
+                </div>
+                <ul className="lp-plan-panel__features">
+                  {planFeatures(plans.enterprise, nf, priceText).map((line, i) => (
+                    <li key={i}>
+                      <span className="lp-tick" aria-hidden="true">
+                        <CheckIcon />
+                      </span>
+                      {line}
+                    </li>
+                  ))}
+                </ul>
+                {/* Mở trang mua gói (/billing); chưa đăng nhập thì qua /login rồi quay lại đúng chỗ. */}
+                <a href={billingHref} className="lp-btn lp-btn--primary lp-btn--lg lp-plan-panel__cta">
+                  {priceText.trialCta}
+                </a>
+              </aside>
+
+              <div className="lp-cycles">
+                {contactCycles().map((c) => (
+                  <article
+                    className={`lp-cycle${c.featured ? ' lp-cycle--featured' : ''}`}
+                    key={c.months}
+                  >
+                    {c.featured ? (
+                      <span className="lp-cycle__tag">
+                        <StarIcon />
+                        {priceText.featuredBadge}
+                      </span>
+                    ) : null}
+                    <div className="lp-cycle__main">
+                      <h3 className="lp-cycle__name">
                         {fill(priceText.cyclePlanTitle, { n: String(c.months) })}
-                        {c.featured ? (
-                          <span className="lp-price-card__tag">{priceText.featuredBadge}</span>
-                        ) : null}
                       </h3>
-                      <div className="lp-price-card__price">
-                        <span>{vndText(c.priceVnd, nf)}</span>
-                      </div>
-                      <p className="lp-price-card__note">
-                        {fill(priceText.perMonthApprox, { amount: vndText(c.perMonthVnd, nf) })}
-                      </p>
-                      <p className="lp-price-card__save">
-                        {c.savePct > 0
-                          ? `${fill(priceText.saveBadge, { pct: String(c.savePct) })} · ${vndText(c.listPriceVnd, nf)}`
-                          : priceText.standardPrice}
-                      </p>
-                      <ul className="lp-price-card__features">
-                        {features.map((line, i) => (
-                          <li key={i}>{line}</li>
-                        ))}
-                      </ul>
+                      <p className="lp-cycle__price">{vndText(c.priceVnd, nf)}</p>
                     </div>
-                    <a href={billingHref} className="lp-btn lp-btn--primary lp-btn--sm lp-price-card__cta">
-                      {priceText.register}
-                    </a>
+                    <div className="lp-cycle__side">
+                      <span className="lp-cycle__per">
+                        {fill(priceText.perMonthApprox, { amount: vndText(c.perMonthVnd, nf) })}
+                      </span>
+                      <span className="lp-cycle__save">
+                        <span className="lp-tick lp-tick--sm" aria-hidden="true">
+                          <CheckIcon size={10} />
+                        </span>
+                        {c.savePct > 0
+                          ? fill(priceText.saveBadge, { pct: String(c.savePct) })
+                          : priceText.standardPrice}
+                      </span>
+                      {c.savePct > 0 ? (
+                        <s className="lp-cycle__list">{vndText(c.listPriceVnd, nf)}</s>
+                      ) : null}
+                    </div>
                   </article>
-                );
-              })}
+                ))}
+              </div>
             </div>
           </div>
         </section>

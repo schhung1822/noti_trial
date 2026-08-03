@@ -92,6 +92,34 @@ export function StepIcon({ i }: { i: number }) {
   );
 }
 
+// Dấu tick cho danh sách quyền lợi ở bảng giá (icon SVG, không dùng ký tự ✓).
+export function CheckIcon({ size = 12 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+      <path
+        d="M5 12.6l4.4 4.4L19 7.4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={3}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+// Ngôi sao cho huy hiệu "gói chủ lực".
+export function StarIcon({ size = 12 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
+      <path
+        d="M12 3.4l2.65 5.37 5.93.86-4.29 4.18 1.01 5.9L12 16.91l-5.3 2.8 1.01-5.9-4.29-4.18 5.93-.86z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
 // Minh họa hero: "app" hiển thị biểu đồ tăng trưởng + huy hiệu SEO/AEO/GEO nổi xung quanh.
 export function HeroArt() {
   return (
