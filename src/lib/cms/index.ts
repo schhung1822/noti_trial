@@ -1,6 +1,7 @@
 // Factory tạo adapter CMS theo provider của Connection.
 import type { CmsAdapter, CmsConnectionConfig, CmsProvider } from './types';
 import { HaravanAdapter } from './haravan';
+import { NextgencyAdapter } from './nextgency';
 import { SapoAdapter } from './sapo';
 import { ShopifyAdapter } from './shopify';
 import { WordPressAdapter } from './wordpress';
@@ -21,6 +22,8 @@ export function getCmsAdapter(
       return new HaravanAdapter(config);
     case 'sapo':
       return new SapoAdapter(config);
+    case 'nextgency':
+      return new NextgencyAdapter(config);
   }
 }
 

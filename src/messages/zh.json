@@ -497,10 +497,10 @@
     "aiHint": "选择用于生成封面和插图的 AI 及模型。",
     "provider": "图像 AI",
     "model": "模型",
-    "auto": "自动（优先 OpenAI，次选 Gemini）",
+    "auto": "自动（优先 OpenAI，其次 Gemini，最后 Kie.ai）",
     "modelDefault": "默认",
     "modelLoading": "加载图像模型中…",
-    "noImageKey": "没有支持图像生成的 OpenAI / Gemini 密钥。请在 API 密钥与 AI 中添加。",
+    "noImageKey": "没有支持图像生成的 OpenAI / Gemini / Kie.ai 密钥。请在 API 密钥与 AI 中添加。",
     "optimizeAi": "用 AI 优化",
     "optimizing": "优化中…",
     "optimizeHint": "输入粗略想法/说明，然后点击“用 AI 优化”。AI 会整理成 7 个部分：Visual Style、Color Palette、Typography、特效、Components、Layout、强制规则——便于 AI 用作生成图片的提示词。",
@@ -818,7 +818,8 @@
     "optional": "可选",
     "language": "语言",
     "guideHaravan": "如何获取 Haravan Access Token：\n1）Haravan 后台 → Apps → Private apps → 创建应用。\n2）启用内容权限：read_content + write_content（博客/文章）。\n3）保存并复制 Access Token 填入下方。\n4）Store URL：店铺域名（如 your-store.myharavan.com）。Blog ID 留空则使用第一个博客。",
-    "guideSapo": "如何获取 Sapo API 凭据：\n1）Sapo 后台 → 配置 → Private apps → 创建应用。\n2）启用 read_content + write_content（博客/文章）。\n3）将 API key + API secret 填入下方各字段。\n4）Store domain 形如 your-store.mysapo.net。Blog ID 留空则使用第一个博客。"
+    "guideSapo": "如何获取 Sapo API 凭据：\n1）Sapo 后台 → 配置 → Private apps → 创建应用。\n2）启用 read_content + write_content（博客/文章）。\n3）将 API key + API secret 填入下方各字段。\n4）Store domain 形如 your-store.mysapo.net。Blog ID 留空则使用第一个博客。",
+    "guideNextgency": "如何连接 Nextgency 新闻网站：\n1）向管理员索取新闻 API key（Vercel 上 nextgencyvite 项目的 NEWS_API_KEY 变量，至少 20 个字符）。\n2）Website URL：https://nextgency.vn（主域名，不要加 /api/news）。\n3）将 API key 粘贴到下方，测试连接后保存。\n注意：每次发布或更新文章都会重新构建网站，文章约 1-2 分钟后显示。封面图需要公开的 URL。"
   },
   "settings": {
     "deleteConfirmTitle": "确认删除连接",

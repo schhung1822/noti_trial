@@ -1,18 +1,22 @@
-// Tạo ảnh bằng AI: OpenAI (gpt-image-1) hoặc Gemini (Imagen). Server-only.
+// Tạo ảnh bằng AI: OpenAI (gpt-image-1), Gemini (Imagen) hoặc Kie.ai (Nano Banana / Imagen / GPT Image
+// qua cổng giá rẻ). Server-only.
 // Trả base64 PNG; tầng route sẽ lưu file vào public/generated và trả URL.
 import { getActiveKey } from '../secrets/store';
 import { entitlementsForBiz, ownerQuotaStatus, providerAllowedForPlan } from '../billing/entitlement';
 import { activeBizId } from '../data/biz-path';
 import type { ImageConfig, ImageSize as CfgImageSize } from '../store/image-config';
+import { KIE_IMAGE_MODELS, kieGenerateImage } from './kie';
 import { recordUsage } from './usage';
 import { renderUser } from './prompt-store';
 
 export type ImageSize = CfgImageSize;
+// Provider có khả năng tạo ảnh.
+export type ImageProviderId = 'openai' | 'gemini' | 'kie';
 
 // CHỐT GÓI + HẠN MỨC cho tạo ẢNH. Trước đây chỉ lời gọi TEXT (qua callProvider) mới bị chốt, còn
 // ảnh đi thẳng REST → lách được quota. Đưa chốt vào đây để MỌI đường tạo ảnh đều qua kiểm tra.
 // Không có ngữ cảnh biz (worker/test) → bỏ qua (giống assertPlanAndBudget của providers.ts).
-async function assertImageQuota(provider: 'openai' | 'gemini'): Promise<void> {
+async function assertImageQuota(provider: ImageProviderId): Promise<void> {
   const bizId = activeBizId();
   if (!bizId) return;
 
@@ -65,10 +69,10 @@ const SIZE_TO_ASPECT: Record<ImageSize, string> = {
 };
 
 // Provider có khả năng tạo ảnh đang có key. preferred (nếu có key) được ưu tiên,
-// nếu không có thì OpenAI rồi Gemini.
+// nếu không có thì OpenAI → Gemini → Kie.ai.
 export async function resolveImageProvider(
-  preferred?: 'openai' | 'gemini' | '',
-): Promise<{ provider: 'openai' | 'gemini'; key: string } | null> {
+  preferred?: ImageProviderId | '',
+): Promise<{ provider: ImageProviderId; key: string } | null> {
   if (preferred) {
     const k = await getActiveKey(preferred);
     if (k) return { provider: preferred, key: k };
@@ -77,6 +81,8 @@ export async function resolveImageProvider(
   if (oa) return { provider: 'openai', key: oa };
   const gm = await getActiveKey('gemini');
   if (gm) return { provider: 'gemini', key: gm };
+  const kie = await getActiveKey('kie');
+  if (kie) return { provider: 'kie', key: kie };
   return null;
 }
 
@@ -85,7 +91,7 @@ export async function imageProviderAvailable(): Promise<boolean> {
 }
 
 // Danh sách model ảnh khả dụng theo provider (curated - API không liệt kê model ảnh rõ).
-export const IMAGE_MODELS: Record<'openai' | 'gemini', string[]> = {
+export const IMAGE_MODELS: Record<ImageProviderId, string[]> = {
   openai: ['gpt-image-1', 'dall-e-3'],
   gemini: [
     'imagen-4.0-generate-001',
@@ -93,21 +99,28 @@ export const IMAGE_MODELS: Record<'openai' | 'gemini', string[]> = {
     'imagen-4.0-ultra-generate-001',
     'gemini-2.5-flash-image',
   ],
+  kie: KIE_IMAGE_MODELS, // rẻ nhất đứng đầu
 };
 
 export async function generateImageB64(opts: {
   prompt: string;
   size: ImageSize;
-  provider?: 'openai' | 'gemini' | '';
+  provider?: ImageProviderId | '';
   model?: string;
 }): Promise<{ b64: string }> {
   const p = await resolveImageProvider(opts.provider);
   if (!p) {
-    throw new Error('Cần API key OpenAI hoặc Gemini (có hỗ trợ tạo ảnh) - nhập ở API Keys & AI.');
+    throw new Error('Cần API key OpenAI, Gemini hoặc Kie.ai (có hỗ trợ tạo ảnh) - nhập ở API Keys & AI.');
   }
 
   // CHỐT gói + hạn mức TRƯỚC khi gọi API tạo ảnh (mọi đường tạo ảnh đều đi qua đây).
   await assertImageQuota(p.provider);
+
+  if (p.provider === 'kie') {
+    const r = await kieGenerateImage(p.key, { prompt: opts.prompt, size: opts.size, model: opts.model });
+    await recordImageUsage('kie', r.model, 0, 0); // kie tính phí theo ảnh (credit)
+    return { b64: r.b64 };
+  }
 
   if (p.provider === 'openai') {
     const model = opts.model && IMAGE_MODELS.openai.includes(opts.model) ? opts.model : 'gpt-image-1';

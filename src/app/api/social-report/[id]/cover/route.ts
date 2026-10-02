@@ -22,7 +22,7 @@ const Body = z.object({
   dataUri: z.string().max(20_000_000).optional(),
   prompt: z.string().max(1000).optional(), // nội dung/mô tả người dùng muốn cho ảnh bìa
   useSystemDesign: z.boolean().optional(), // dùng phong cách "Cài đặt ảnh AI" (system design) hay không
-  provider: z.enum(['', 'openai', 'gemini']).optional(),
+  provider: z.enum(['', 'openai', 'gemini', 'kie']).optional(),
   model: z.string().max(120).optional(),
 });
 

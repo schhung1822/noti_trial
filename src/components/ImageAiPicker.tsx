@@ -1,24 +1,19 @@
 'use client';
 
 // Bộ chọn AI + model TẠO ẢNH dùng chung — đồng bộ UI/logic với trang Cài đặt ảnh AI:
-//  - Provider = các nhà cung cấp CÓ KEY + hỗ trợ tạo ảnh (openai/gemini) + tùy chọn "Tự động".
+//  - Provider = các nhà cung cấp CÓ KEY + hỗ trợ tạo ảnh (openai/gemini/kie) + tùy chọn "Tự động".
 //  - Model = load ĐỘNG từ API của provider (kind=image); nếu API không trả thì fallback danh sách curated.
 import { InlineGrid, Select } from '@shopify/polaris';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
+import {
+  FALLBACK_IMAGE_MODELS,
+  IMAGE_PROVIDER_LABEL,
+  isImageProvider,
+  type ImageProviderId,
+} from './image-providers';
 
-export type ImgProvider = '' | 'openai' | 'gemini';
-
-// Fallback nếu API không liệt kê được model ảnh (vd Imagen ẩn trong ListModels).
-const FALLBACK_IMAGE_MODELS: Record<'openai' | 'gemini', string[]> = {
-  openai: ['gpt-image-1', 'dall-e-3'],
-  gemini: [
-    'imagen-4.0-generate-001',
-    'imagen-4.0-fast-generate-001',
-    'imagen-4.0-ultra-generate-001',
-    'gemini-2.5-flash-image',
-  ],
-};
+export type ImgProvider = '' | ImageProviderId;
 
 export function ImageAiPicker({
   provider,
@@ -34,12 +29,12 @@ export function ImageAiPicker({
   modelLabel?: string;
 }) {
   const t = useTranslations('imageSettings');
-  const [keyed, setKeyed] = useState<Array<'openai' | 'gemini'>>([]);
+  const [keyed, setKeyed] = useState<ImageProviderId[]>([]);
   const [models, setModels] = useState<string[]>([]);
   const [modelsBusy, setModelsBusy] = useState(false);
 
   const loadModels = useCallback(async (p: ImgProvider) => {
-    if (p !== 'openai' && p !== 'gemini') {
+    if (!p) {
       setModels([]);
       return;
     }
@@ -66,8 +61,8 @@ export function ImageAiPicker({
       .then((d: { providers: Array<{ id: string; hasKey: boolean }> }) => {
         setKeyed(
           d.providers
-            .filter((p) => p.hasKey && (p.id === 'openai' || p.id === 'gemini'))
-            .map((p) => p.id as 'openai' | 'gemini'),
+            .filter((p) => p.hasKey && isImageProvider(p.id))
+            .map((p) => p.id as ImageProviderId),
         );
       })
       .catch(() => {});
@@ -89,7 +84,7 @@ export function ImageAiPicker({
           // 'Tự động' theo ngôn ngữ; tên AI (OpenAI/Gemini) giữ nguyên tên gốc.
           { label: t('auto'), value: '' },
           ...keyed.map((p) => ({
-            label: p === 'openai' ? 'OpenAI (gpt-image / DALL·E)' : 'Gemini (Imagen)',
+            label: IMAGE_PROVIDER_LABEL[p],
             value: p,
           })),
         ]}

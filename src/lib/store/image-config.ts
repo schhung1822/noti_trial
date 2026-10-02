@@ -3,14 +3,14 @@
 import { mutateBizConfig, readBizConfig } from '../data/config-store';
 
 export type ImageSize = '1024x1024' | '1536x1024' | '1024x1536';
-export type ImageProvider = '' | 'openai' | 'gemini';
+export type ImageProvider = '' | 'openai' | 'gemini' | 'kie';
 
 export interface ImageConfig {
   // Yếu tố dẫn dắt chính: mô tả hệ thống thiết kế / brand (chỉ tham chiếu màu/mood).
   systemDesign: string;
   // Tỉ lệ mặc định (override per-article ở editor).
   size: ImageSize;
-  // AI tạo ảnh: '' = tự động (OpenAI ưu tiên rồi Gemini). Model rỗng = mặc định.
+  // AI tạo ảnh: '' = tự động (OpenAI → Gemini → Kie.ai). Model rỗng = mặc định.
   imageProvider: ImageProvider;
   imageModel: string;
 }

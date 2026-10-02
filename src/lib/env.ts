@@ -15,6 +15,7 @@ export const env = {
   moonshotKey: get('MOONSHOT_API_KEY'),
   qwenKey: get('DASHSCOPE_API_KEY') ?? get('QWEN_API_KEY'),
   minimaxKey: get('MINIMAX_API_KEY'),
+  kieKey: get('KIE_API_KEY'),
   claudeWriter: get('CLAUDE_MODEL_WRITER') ?? 'claude-opus-4-8',
   claudeFast: get('CLAUDE_MODEL_FAST') ?? 'claude-haiku-4-5-20251001',
 

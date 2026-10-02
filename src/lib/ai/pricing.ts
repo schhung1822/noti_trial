@@ -41,6 +41,11 @@ const TABLE: Array<{ provider?: string; match: RegExp; price: ModelPrice }> = [
   { provider: 'qwen', match: /plus|qwen/i, price: { in: 0.4, out: 1.2 } },
   // MiniMax
   { provider: 'minimax', match: /text-01|abab|minimax/i, price: { in: 0.2, out: 1.1 } },
+  // Kie.ai (cổng giá rẻ) - giá kie công bố cho Gemini 3.7 Flash và 3.x Flash (bài blog kie.ai).
+  // GPT-5.2 chưa thấy giá kie công khai → tạm dùng giá gốc OpenAI (ước tính TRẦN, thực tế rẻ hơn).
+  { provider: 'kie', match: /gemini-3-7-flash/i, price: { in: 0.75, out: 3.75 } },
+  { provider: 'kie', match: /gemini.*flash/i, price: { in: 0.15, out: 0.9 } },
+  { provider: 'kie', match: /gpt-5/i, price: { in: 1.75, out: 14 } },
 ];
 
 // Giá MẶC ĐỊNH theo provider (khi model không khớp pattern cụ thể nào, vd model mới ra).
@@ -53,6 +58,7 @@ const FALLBACK: Record<string, ModelPrice> = {
   moonshot: { in: 0.6, out: 2.5 },
   qwen: { in: 0.4, out: 1.2 },
   minimax: { in: 0.2, out: 1.1 },
+  kie: { in: 0.3, out: 2 },
 };
 
 export function priceFor(provider: string, model: string): ModelPrice | null {
@@ -81,6 +87,7 @@ const IMAGE_PRICE: Array<{ match: RegExp; usd: number }> = [
   { match: /ultra/i, usd: 0.06 },
   { match: /dall-e-2/i, usd: 0.02 },
   { match: /fast/i, usd: 0.02 },
+  { match: /nano-banana/i, usd: 0.02 }, // Nano Banana qua kie.ai: 4 credit ≈ 0.02 USD
   { match: /gpt-image|dall-e|imagen|image/i, usd: 0.04 },
 ];
 

@@ -19,7 +19,7 @@ const BodySchema = z.object({
   // Override tỉ lệ (tùy chọn) - style nền lấy từ Cài đặt ảnh AI. Ảnh luôn không chữ.
   size: z.enum(['1024x1024', '1536x1024', '1024x1536']).optional(),
   // Override AI tạo ảnh ngay tại editor (tùy chọn).
-  imageProvider: z.enum(['', 'openai', 'gemini']).optional(),
+  imageProvider: z.enum(['', 'openai', 'gemini', 'kie']).optional(),
   imageModel: z.string().max(120).optional(),
 });
 

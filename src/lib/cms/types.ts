@@ -1,5 +1,5 @@
 // Interface chung cho mọi CMS. WordPress, Wix & Shopify đều implement interface này.
-export type CmsProvider = 'wordpress' | 'wix' | 'shopify' | 'haravan' | 'sapo';
+export type CmsProvider = 'wordpress' | 'wix' | 'shopify' | 'haravan' | 'sapo' | 'nextgency';
 
 export interface CmsPost {
   id: string;
@@ -42,6 +42,9 @@ export interface CmsPostInput {
   status?: 'draft' | 'publish' | 'scheduled';
   scheduledAt?: string;
   featuredMediaId?: string;
+  // URL công khai của ảnh bìa - cho provider nhận ảnh đại diện dạng URL (Nextgency → thumbnail).
+  // Provider khác bỏ qua (WordPress dùng featuredMediaId, còn lại ảnh bìa đã chèn vào đầu bài).
+  coverImageUrl?: string;
   categories?: string[];
   tags?: string[];
   // hreflang: các bản dịch khác trong cùng TranslationGroup

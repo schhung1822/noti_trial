@@ -21,7 +21,7 @@ const Body = z.object({
   dataUri: z.string().max(20_000_000).optional(), // có → tải ảnh từ ngoài (bỏ qua AI)
   prompt: z.string().max(1000).optional(),
   useSystemDesign: z.boolean().optional(),
-  provider: z.enum(['', 'openai', 'gemini']).optional(),
+  provider: z.enum(['', 'openai', 'gemini', 'kie']).optional(),
   model: z.string().max(120).optional(),
 });
 

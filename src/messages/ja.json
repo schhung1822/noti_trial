@@ -497,10 +497,10 @@
     "aiHint": "カバー画像・イラスト生成に使用するAIとモデルを選択します。",
     "provider": "画像AI",
     "model": "モデル",
-    "auto": "自動（OpenAI優先、次にGemini）",
+    "auto": "自動（OpenAI優先、次にGemini、次にKie.ai）",
     "modelDefault": "デフォルト",
     "modelLoading": "画像モデル読み込み中…",
-    "noImageKey": "画像生成に対応したOpenAI/Geminiキーがありません。「APIキー＆AI」で追加してください。",
+    "noImageKey": "画像生成に対応したOpenAI/Gemini/Kie.aiキーがありません。「APIキー＆AI」で追加してください。",
     "optimizeAi": "AIで最適化",
     "optimizing": "最適化中…",
     "optimizeHint": "大まかなアイデア/メモを入力し「AIで最適化」を押すと、7項目（Visual Style・Color Palette・Typography・エフェクト・Components・Layout・必須ルール）に整形します。画像生成プロンプトに使いやすい形式です。",
@@ -818,7 +818,8 @@
     "optional": "任意",
     "language": "言語",
     "guideHaravan": "Haravan のアクセストークン取得方法：\n1) Haravan 管理画面 → Apps → Private apps → アプリを作成。\n2) コンテンツ権限を有効化：read_content + write_content（ブログ/記事）。\n3) 保存してアクセストークンをコピーし、下欄に貼り付け。\n4) Store URL：ショップのドメイン（例 your-store.myharavan.com）。Blog ID は空欄で最初のブログを使用。",
-    "guideSapo": "Sapo の API 認証情報の取得方法：\n1) Sapo 管理画面 → 設定 → Private apps → アプリを作成。\n2) read_content + write_content（ブログ/記事）を有効化。\n3) API key と API secret を下の各欄に貼り付け。\n4) Store domain は your-store.mysapo.net の形式。Blog ID は空欄で最初のブログを使用。"
+    "guideSapo": "Sapo の API 認証情報の取得方法：\n1) Sapo 管理画面 → 設定 → Private apps → アプリを作成。\n2) read_content + write_content（ブログ/記事）を有効化。\n3) API key と API secret を下の各欄に貼り付け。\n4) Store domain は your-store.mysapo.net の形式。Blog ID は空欄で最初のブログを使用。",
+    "guideNextgency": "Nextgency ニュースサイトの接続方法：\n1）管理者からニュース API key を受け取ります（Vercel 上の nextgencyvite プロジェクトの NEWS_API_KEY 変数、20 文字以上）。\n2）Website URL：https://nextgency.vn（メインドメイン、/api/news は付けない）。\n3）下の欄に API key を貼り付け、接続をテストしてから保存します。\n注意：投稿・更新のたびにサイトが再ビルドされるため、記事の反映まで約 1-2 分かかります。アイキャッチ画像は公開 URL が必要です。"
   },
   "settings": {
     "deleteConfirmTitle": "接続の削除を確認",

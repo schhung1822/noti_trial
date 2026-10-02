@@ -12,6 +12,7 @@ import { entitlementsForBiz, ownerQuotaStatus, providerAllowedForPlan } from '..
 import { activeBizId } from '../data/biz-path';
 import { getCostConfig } from '../store/cost-config';
 import { extractJson } from './json';
+import { KIE_CHAT_MODELS, KIE_IMAGE_MODELS, kieChat, kieCredits } from './kie';
 import { getMonthlyTokens, recordUsage } from './usage';
 
 // Lỗi VƯỢT HẠN MỨC token (gói hoặc tự-đặt). Ném ra để chặn gọi AI; lớp trên hiển thị message.
@@ -123,6 +124,7 @@ async function callProvider(
     moonshot: 8192,
     qwen: 8192,
     minimax: 8192,
+    kie: 8192, // kie không nhận trần token (bỏ qua) - giữ cho đủ kiểu
   };
   const maxTokens = Math.min(input.maxTokens ?? 4096, PROVIDER_MAX[provider] ?? 8192);
 
@@ -198,6 +200,9 @@ async function callProvider(
         (data.usageMetadata?.candidatesTokenCount ?? 0) + (data.usageMetadata?.thoughtsTokenCount ?? 0),
     };
   }
+
+  // Kie.ai: 1 key cho cả GPT lẫn Gemini - định tuyến theo tên model (xem ./kie.ts).
+  if (provider === 'kie') return kieChat(key, model, input);
 
   // OpenAI, DeepSeek, Moonshot (Kimi), Qwen, MiniMax đều dùng schema chat/completions
   // tương thích OpenAI (model + messages + choices[].message.content + usage).
@@ -402,6 +407,13 @@ export async function listProviderModels(
       .sort();
   }
 
+  // Kie.ai không có API liệt kê model → danh sách curated (chỉ model GPT/Gemini rẻ).
+  // Vẫn gọi API số dư để XÁC THỰC key (nút Test đi qua hàm này) - không tốn credit.
+  if (provider === 'kie') {
+    await kieCredits(key);
+    return kind === 'image' ? KIE_IMAGE_MODELS : KIE_CHAT_MODELS;
+  }
+
   // DeepSeek / Moonshot / Qwen / MiniMax không tạo ảnh.
   if (kind === 'image' && ['deepseek', 'moonshot', 'qwen', 'minimax'].includes(provider)) return [];
 
@@ -439,7 +451,7 @@ export async function listProviderModels(
 }
 
 function statusFromError(msg: string): number | null {
-  const m = msg.match(/\b(400|401|403|404|429|500|502|503)\b/);
+  const m = msg.match(/\b(400|401|402|403|404|429|500|502|503)\b/);
   return m ? Number(m[1]) : null;
 }
 
@@ -455,6 +467,7 @@ export function friendlyProviderError(provider: AiProviderId, err: unknown): str
       ? 'Key bị từ chối (403): kiểm tra lại key và bật "Generative Language API" trong Google AI Studio.'
       : 'Key không đủ quyền (403) - kiểm tra phạm vi/permission của key.';
   }
+  if (s === 402) return 'Tài khoản hết credit (402) - nạp thêm credit rồi thử lại.';
   if (s === 429) return 'Vượt hạn mức hoặc tài khoản chưa có credit (429).';
   if (s === 404) return 'Không tìm thấy endpoint/model (404).';
   return `Lỗi: ${raw.slice(0, 200)}`;

@@ -497,10 +497,10 @@
     "aiHint": "Pilih AI dan model yang digunakan untuk membuat gambar cover & ilustrasi.",
     "provider": "AI Gambar",
     "model": "Model",
-    "auto": "Otomatis (OpenAI dahulu, lalu Gemini)",
+    "auto": "Otomatis (OpenAI dahulu, lalu Gemini, lalu Kie.ai)",
     "modelDefault": "Default",
     "modelLoading": "Memuat model gambar…",
-    "noImageKey": "Tidak ada kunci OpenAI/Gemini yang mendukung pembuatan gambar. Tambahkan satu di Kunci API & AI.",
+    "noImageKey": "Tidak ada kunci OpenAI/Gemini/Kie.ai yang mendukung pembuatan gambar. Tambahkan satu di Kunci API & AI.",
     "optimizeAi": "Optimalkan dengan AI",
     "optimizing": "Mengoptimalkan…",
     "optimizeHint": "Masukkan ide/catatan kasar lalu klik “Optimalkan dengan AI”. AI merapikannya menjadi 7 bagian: Visual Style, Color Palette, Typography, Efek, Components, Layout, Aturan wajib — siap dipakai sebagai prompt pembuatan gambar.",
@@ -818,7 +818,8 @@
     "optional": "opsional",
     "language": "Bahasa",
     "guideHaravan": "Cara mendapatkan Access Token Haravan:\n1) Admin Haravan → Apps → Private apps → Buat app.\n2) Aktifkan izin Konten: read_content + write_content (blog/artikel).\n3) Simpan dan salin Access Token ke kolom di bawah.\n4) Store URL: domain toko (mis. your-store.myharavan.com). Kosongkan Blog ID untuk blog pertama.",
-    "guideSapo": "Cara mendapatkan kredensial API Sapo:\n1) Admin Sapo → Konfigurasi → Private apps → Buat app.\n2) Aktifkan read_content + write_content (blog/artikel).\n3) Salin API key + API secret ke kolom di bawah.\n4) Store domain seperti your-store.mysapo.net. Kosongkan Blog ID untuk blog pertama."
+    "guideSapo": "Cara mendapatkan kredensial API Sapo:\n1) Admin Sapo → Konfigurasi → Private apps → Buat app.\n2) Aktifkan read_content + write_content (blog/artikel).\n3) Salin API key + API secret ke kolom di bawah.\n4) Store domain seperti your-store.mysapo.net. Kosongkan Blog ID untuk blog pertama.",
+    "guideNextgency": "Cara menghubungkan website berita Nextgency:\n1) Minta API key berita kepada administrator (variabel NEWS_API_KEY pada proyek nextgencyvite di Vercel, minimal 20 karakter).\n2) Website URL: https://nextgency.vn (domain utama, tanpa /api/news).\n3) Tempel API key di kolom bawah, uji koneksi, lalu simpan.\nCatatan: setiap kali menerbitkan atau mengubah artikel, website dibangun ulang sehingga artikel muncul setelah sekitar 1-2 menit. Gambar sampul harus memiliki URL publik."
   },
   "settings": {
     "deleteConfirmTitle": "Konfirmasi hapus koneksi",

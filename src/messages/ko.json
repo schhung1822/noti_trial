@@ -497,10 +497,10 @@
     "aiHint": "커버 및 일러스트 이미지 생성에 사용할 AI와 모델을 선택하세요.",
     "provider": "이미지 AI",
     "model": "모델",
-    "auto": "자동 (OpenAI 우선, 이후 Gemini)",
+    "auto": "자동 (OpenAI 우선, 다음 Gemini, 그다음 Kie.ai)",
     "modelDefault": "기본값",
     "modelLoading": "이미지 모델 로딩 중…",
-    "noImageKey": "이미지 생성을 지원하는 OpenAI/Gemini 키가 없습니다. API 키 & AI에서 추가하세요.",
+    "noImageKey": "이미지 생성을 지원하는 OpenAI/Gemini/Kie.ai 키가 없습니다. API 키 & AI에서 추가하세요.",
     "optimizeAi": "AI로 최적화",
     "optimizing": "최적화 중…",
     "optimizeHint": "대략적인 아이디어/메모를 입력하고 “AI로 최적화”를 누르면 7개 섹션(Visual Style, Color Palette, Typography, 효과, Components, Layout, 필수 규칙)으로 정리됩니다. 이미지 생성 프롬프트로 쓰기 좋은 형식입니다.",
@@ -818,7 +818,8 @@
     "optional": "선택",
     "language": "언어",
     "guideHaravan": "Haravan 액세스 토큰 받는 법:\n1) Haravan 관리자 → Apps → Private apps → 앱 만들기.\n2) 콘텐츠 권한 활성화: read_content + write_content(블로그/글).\n3) 저장 후 액세스 토큰을 복사해 아래 칸에 붙여넣기.\n4) Store URL: 상점 도메인(예: your-store.myharavan.com). Blog ID는 비우면 첫 블로그 사용.",
-    "guideSapo": "Sapo API 자격 증명 받는 법:\n1) Sapo 관리자 → 설정 → Private apps → 앱 만들기.\n2) read_content + write_content(블로그/글) 활성화.\n3) API key와 API secret을 아래 칸에 붙여넣기.\n4) Store domain은 your-store.mysapo.net 형식. Blog ID는 비우면 첫 블로그 사용."
+    "guideSapo": "Sapo API 자격 증명 받는 법:\n1) Sapo 관리자 → 설정 → Private apps → 앱 만들기.\n2) read_content + write_content(블로그/글) 활성화.\n3) API key와 API secret을 아래 칸에 붙여넣기.\n4) Store domain은 your-store.mysapo.net 형식. Blog ID는 비우면 첫 블로그 사용.",
+    "guideNextgency": "Nextgency 뉴스 웹사이트 연결 방법:\n1) 관리자에게 뉴스 API key를 받으세요 (Vercel의 nextgencyvite 프로젝트 NEWS_API_KEY 변수, 최소 20자).\n2) Website URL: https://nextgency.vn (메인 도메인, /api/news 제외).\n3) 아래 칸에 API key를 붙여넣고 연결을 테스트한 뒤 저장하세요.\n참고: 게시하거나 수정할 때마다 웹사이트가 다시 빌드되므로 글은 약 1-2분 후에 표시됩니다. 대표 이미지는 공개 URL이 필요합니다."
   },
   "settings": {
     "deleteConfirmTitle": "연결 삭제 확인",

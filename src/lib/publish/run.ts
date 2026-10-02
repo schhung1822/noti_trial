@@ -151,9 +151,10 @@ export async function runPublish(input: RunPublishInput): Promise<RunPublishResu
     const r = await resolveLocalImage(loaded.adapter, article.coverImageUrl, appBase);
     if (r) {
       coverPublicUrl = r.url;
-      // WordPress dùng featured media (id); CMS khác chèn ảnh vào đầu bài.
+      // WordPress dùng featured media (id); Nextgency nhận ảnh đại diện dạng URL (coverImageUrl
+      // → thumbnail); CMS khác chèn ảnh vào đầu bài.
       if (loaded.record.provider === 'wordpress' && r.id) featuredMediaId = r.id;
-      else coverInline = `<img src="${esc(r.url)}" alt="${esc(article.title)}" />\n`;
+      else if (loaded.record.provider !== 'nextgency') coverInline = `<img src="${esc(r.url)}" alt="${esc(article.title)}" />\n`;
     } else imagesNotUploaded++;
   }
 
@@ -217,6 +218,7 @@ export async function runPublish(input: RunPublishInput): Promise<RunPublishResu
     slug: article.slug,
     contentHtml: finalHtml,
     featuredMediaId,
+    coverImageUrl: coverPublicUrl,
     metaDescription: article.metaDescription,
     status: article.status,
     scheduledAt: article.scheduledAt,

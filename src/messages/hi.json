@@ -497,10 +497,10 @@
     "aiHint": "कवर और इलस्ट्रेशन इमेज बनाने के लिए AI और model चुनें।",
     "provider": "Image AI",
     "model": "Model",
-    "auto": "स्वचालित (पहले OpenAI, फिर Gemini)",
+    "auto": "स्वचालित (पहले OpenAI, फिर Gemini, फिर Kie.ai)",
     "modelDefault": "Default",
     "modelLoading": "Image models लोड हो रहे हैं…",
-    "noImageKey": "कोई OpenAI/Gemini key नहीं जो image generation सपोर्ट करती हो। API Keys & AI में जोड़ें।",
+    "noImageKey": "कोई OpenAI/Gemini/Kie.ai key नहीं जो image generation सपोर्ट करती हो। API Keys & AI में जोड़ें।",
     "optimizeAi": "AI से ऑप्टिमाइज़ करें",
     "optimizing": "ऑप्टिमाइज़ हो रहा है…",
     "optimizeHint": "मोटे विचार/नोट्स लिखें और “AI से ऑप्टिमाइज़ करें” दबाएँ। AI इसे 7 भागों में व्यवस्थित करता है: Visual Style, Color Palette, Typography, इफ़ेक्ट, Components, Layout, अनिवार्य नियम — इमेज प्रॉम्प्ट के लिए तैयार।",
@@ -818,7 +818,8 @@
     "optional": "वैकल्पिक",
     "language": "भाषा",
     "guideHaravan": "Haravan Access Token पाने का तरीका:\n1) Haravan admin → Apps → Private apps → ऐप बनाएँ।\n2) Content अनुमतियाँ चालू करें: read_content + write_content (ब्लॉग/लेख)।\n3) सहेजें और Access Token को नीचे फ़ील्ड में पेस्ट करें।\n4) Store URL: दुकान डोमेन (जैसे your-store.myharavan.com)। पहला ब्लॉग हेतु Blog ID खाली छोड़ें।",
-    "guideSapo": "Sapo API क्रेडेंशियल पाने का तरीका:\n1) Sapo admin → Configuration → Private apps → ऐप बनाएँ।\n2) read_content + write_content (ब्लॉग/लेख) चालू करें।\n3) API key + API secret को नीचे के फ़ील्ड में पेस्ट करें।\n4) Store domain जैसे your-store.mysapo.net। पहला ब्लॉग हेतु Blog ID खाली छोड़ें।"
+    "guideSapo": "Sapo API क्रेडेंशियल पाने का तरीका:\n1) Sapo admin → Configuration → Private apps → ऐप बनाएँ।\n2) read_content + write_content (ब्लॉग/लेख) चालू करें।\n3) API key + API secret को नीचे के फ़ील्ड में पेस्ट करें।\n4) Store domain जैसे your-store.mysapo.net। पहला ब्लॉग हेतु Blog ID खाली छोड़ें।",
+    "guideNextgency": "Nextgency न्यूज़ वेबसाइट कैसे जोड़ें:\n1) अपने एडमिन से न्यूज़ API key लें (Vercel पर nextgencyvite प्रोजेक्ट का NEWS_API_KEY वेरिएबल, कम से कम 20 अक्षर)।\n2) Website URL: https://nextgency.vn (मुख्य डोमेन, /api/news के बिना)।\n3) नीचे API key पेस्ट करें, कनेक्शन टेस्ट करें, फिर सेव करें।\nध्यान दें: हर बार पोस्ट प्रकाशित या अपडेट करने पर वेबसाइट फिर से बिल्ड होती है, इसलिए पोस्ट लगभग 1-2 मिनट बाद दिखती है। कवर इमेज का सार्वजनिक URL होना चाहिए।"
   },
   "settings": {
     "deleteConfirmTitle": "कनेक्शन हटाने की पुष्टि करें",

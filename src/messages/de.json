@@ -497,10 +497,10 @@
     "aiHint": "AI und Modell auswählen, die zum Generieren von Cover- und Illustrationsbildern verwendet werden.",
     "provider": "Bild-AI",
     "model": "Modell",
-    "auto": "Automatisch (OpenAI zuerst, dann Gemini)",
+    "auto": "Automatisch (OpenAI zuerst, dann Gemini, dann Kie.ai)",
     "modelDefault": "Standard",
     "modelLoading": "Bildmodelle werden geladen…",
-    "noImageKey": "Kein OpenAI/Gemini-Schlüssel, der Bildgenerierung unterstützt. In API-Schlüssel & AI hinzufügen.",
+    "noImageKey": "Kein OpenAI/Gemini/Kie.ai-Schlüssel, der Bildgenerierung unterstützt. In API-Schlüssel & AI hinzufügen.",
     "optimizeAi": "Mit KI optimieren",
     "optimizing": "Optimierung…",
     "optimizeHint": "Grobe Ideen/Notizen eingeben und „Mit KI optimieren“ klicken. Die KI strukturiert sie in 7 Abschnitte: Visual Style, Color Palette, Typography, Effekte, Components, Layout, Pflichtregeln — bereit als Bild-Prompt.",
@@ -818,7 +818,8 @@
     "optional": "optional",
     "language": "Sprache",
     "guideHaravan": "So erhalten Sie ein Haravan-Zugriffstoken:\n1) Haravan-Admin → Apps → Private apps → App erstellen.\n2) Inhaltsberechtigungen aktivieren: read_content + write_content (Blogs/Artikel).\n3) Speichern und das Zugriffstoken unten einfügen.\n4) Store URL: Shop-Domain (z. B. your-store.myharavan.com). Blog-ID leer lassen für den ersten Blog.",
-    "guideSapo": "So erhalten Sie Sapo-API-Zugangsdaten:\n1) Sapo-Admin → Konfiguration → Private apps → App erstellen.\n2) read_content + write_content (Blogs/Artikel) aktivieren.\n3) API-Key + API-Secret in die Felder unten einfügen.\n4) Store-Domain wie your-store.mysapo.net. Blog-ID leer lassen für den ersten Blog."
+    "guideSapo": "So erhalten Sie Sapo-API-Zugangsdaten:\n1) Sapo-Admin → Konfiguration → Private apps → App erstellen.\n2) read_content + write_content (Blogs/Artikel) aktivieren.\n3) API-Key + API-Secret in die Felder unten einfügen.\n4) Store-Domain wie your-store.mysapo.net. Blog-ID leer lassen für den ersten Blog.",
+    "guideNextgency": "So verbinden Sie die Nextgency-News-Website:\n1) Fordern Sie den News-API-Key bei Ihrem Administrator an (Variable NEWS_API_KEY des Projekts nextgencyvite auf Vercel, mindestens 20 Zeichen).\n2) Website URL: https://nextgency.vn (Hauptdomain, ohne /api/news).\n3) Fügen Sie den API-Key unten ein, testen Sie die Verbindung und speichern Sie.\nHinweis: Jede Veröffentlichung oder Änderung baut die Website neu, Beiträge erscheinen daher nach etwa 1-2 Minuten. Das Titelbild benötigt eine öffentliche URL."
   },
   "settings": {
     "deleteConfirmTitle": "Löschen bestätigen",

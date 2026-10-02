@@ -18,6 +18,7 @@ export const AI_PROVIDERS = [
   'moonshot',
   'qwen',
   'minimax',
+  'kie',
 ] as const;
 export type AiProviderId = (typeof AI_PROVIDERS)[number];
 
@@ -83,6 +84,14 @@ export const PROVIDER_META: Record<AiProviderId, ProviderMeta> = {
     models: { writer: 'MiniMax-Text-01', fast: 'MiniMax-Text-01' },
     keyHint: 'eyJ...',
   },
+  kie: {
+    id: 'kie',
+    label: 'Kie.ai (GPT + Gemini)',
+    envVar: 'KIE_API_KEY',
+    // Cổng trung gian giá rẻ: mặc định model rẻ nhất (Gemini 3.5 Flash) - xem src/lib/ai/kie.ts.
+    models: { writer: 'gemini-3-5-flash', fast: 'gemini-3-5-flash' },
+    keyHint: '1a2b3c...', // key kie.ai: chuỗi hex 32 ký tự
+  },
 };
 
 interface ProviderEntry {
@@ -146,6 +155,8 @@ function envKey(provider: AiProviderId): string | undefined {
       return env.qwenKey;
     case 'minimax':
       return env.minimaxKey;
+    case 'kie':
+      return env.kieKey;
   }
 }
 

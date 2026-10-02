@@ -15,7 +15,7 @@ export async function GET() {
 const PatchSchema = z.object({
   systemDesign: z.string().optional(),
   size: z.enum(['1024x1024', '1536x1024', '1024x1536']).optional(),
-  imageProvider: z.enum(['', 'openai', 'gemini']).optional(),
+  imageProvider: z.enum(['', 'openai', 'gemini', 'kie']).optional(),
   imageModel: z.string().optional(),
 });
 

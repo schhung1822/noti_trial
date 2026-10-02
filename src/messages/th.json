@@ -497,10 +497,10 @@
     "aiHint": "เลือก AI และโมเดลที่ใช้สร้างภาพปกและภาพประกอบ",
     "provider": "AI รูปภาพ",
     "model": "โมเดล",
-    "auto": "อัตโนมัติ (OpenAI ก่อน แล้วจึง Gemini)",
+    "auto": "อัตโนมัติ (OpenAI ก่อน ตามด้วย Gemini แล้วจึง Kie.ai)",
     "modelDefault": "ค่าเริ่มต้น",
     "modelLoading": "กำลังโหลดโมเดลรูปภาพ…",
-    "noImageKey": "ไม่มี key ของ OpenAI/Gemini ที่รองรับการสร้างรูปภาพ เพิ่มใน API Keys & AI",
+    "noImageKey": "ไม่มี key ของ OpenAI/Gemini/Kie.ai ที่รองรับการสร้างรูปภาพ เพิ่มใน API Keys & AI",
     "optimizeAi": "ปรับให้ดีขึ้นด้วย AI",
     "optimizing": "กำลังปรับ…",
     "optimizeHint": "ใส่ไอเดีย/โน้ตคร่าว ๆ แล้วกด “ปรับให้ดีขึ้นด้วย AI” ระบบจะจัดเป็น 7 ส่วน: Visual Style, Color Palette, Typography, เอฟเฟกต์, Components, Layout, กฎบังคับ — พร้อมใช้เป็นพรอมป์สร้างภาพ",
@@ -818,7 +818,8 @@
     "optional": "ไม่บังคับ",
     "language": "ภาษา",
     "guideHaravan": "วิธีรับ Access Token ของ Haravan:\n1) แอดมิน Haravan → Apps → Private apps → สร้างแอป\n2) เปิดสิทธิ์เนื้อหา: read_content + write_content (บล็อก/บทความ)\n3) บันทึกและคัดลอก Access Token มาวางในช่องด้านล่าง\n4) Store URL: โดเมนร้าน (เช่น your-store.myharavan.com) เว้น Blog ID ว่างเพื่อใช้บล็อกแรก",
-    "guideSapo": "วิธีรับข้อมูล API ของ Sapo:\n1) แอดมิน Sapo → การตั้งค่า → Private apps → สร้างแอป\n2) เปิด read_content + write_content (บล็อก/บทความ)\n3) คัดลอก API key + API secret มาวางในช่องด้านล่าง\n4) Store domain แบบ your-store.mysapo.net เว้น Blog ID ว่างเพื่อใช้บล็อกแรก"
+    "guideSapo": "วิธีรับข้อมูล API ของ Sapo:\n1) แอดมิน Sapo → การตั้งค่า → Private apps → สร้างแอป\n2) เปิด read_content + write_content (บล็อก/บทความ)\n3) คัดลอก API key + API secret มาวางในช่องด้านล่าง\n4) Store domain แบบ your-store.mysapo.net เว้น Blog ID ว่างเพื่อใช้บล็อกแรก",
+    "guideNextgency": "วิธีเชื่อมต่อเว็บไซต์ข่าว Nextgency:\n1) ขอ API key สำหรับโพสต์ข่าวจากผู้ดูแลระบบ (ตัวแปร NEWS_API_KEY ของโปรเจกต์ nextgencyvite บน Vercel อย่างน้อย 20 ตัวอักษร)\n2) Website URL: https://nextgency.vn (โดเมนหลัก ไม่ต้องใส่ /api/news)\n3) วาง API key ในช่องด้านล่าง ทดสอบการเชื่อมต่อ แล้วบันทึก\nหมายเหตุ: ทุกครั้งที่เผยแพร่หรือแก้ไขบทความ เว็บไซต์จะ build ใหม่ บทความจึงแสดงหลังประมาณ 1-2 นาที ภาพปกต้องมี URL สาธารณะ"
   },
   "settings": {
     "deleteConfirmTitle": "ยืนยันการลบการเชื่อมต่อ",

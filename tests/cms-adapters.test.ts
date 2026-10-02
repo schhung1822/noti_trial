@@ -5,6 +5,7 @@ vi.mock('../src/lib/security/safe-fetch', () => ({ safeFetch: vi.fn(), safeFetch
 import { safeFetch } from '../src/lib/security/safe-fetch';
 import { HaravanAdapter } from '../src/lib/cms/haravan';
 import { SapoAdapter } from '../src/lib/cms/sapo';
+import { NextgencyAdapter } from '../src/lib/cms/nextgency';
 
 const mockFetch = safeFetch as unknown as ReturnType<typeof vi.fn>;
 
@@ -118,5 +119,142 @@ describe('SapoAdapter', () => {
   it('testConnection ném lỗi rõ ràng khi 403', async () => {
     mockFetch.mockResolvedValue({ ok: false, status: 403, text: async () => 'no' } as unknown as Response);
     await expect(new SapoAdapter(cfg).testConnection()).rejects.toThrow(/403/);
+  });
+});
+
+describe('NextgencyAdapter', () => {
+  const cfg = {
+    baseUrl: 'nextgency.vn/',
+    locale: 'vi',
+    pathStrategy: 'subdir' as const,
+    credentials: { apiKey: 'key_12345678901234567890' },
+  };
+  const item = {
+    id: 16,
+    title: 'T',
+    slug: 'bai-viet',
+    description: 'Mô tả',
+    thumbnail: 'https://cdn.example.com/a.webp',
+    date: '2026-10-02',
+    status: 'published',
+    categories: ['AI'],
+    tags: ['SEO'],
+    url: 'https://nextgency.vn/news/bai-viet-16',
+    content: '## Mở đầu\n\nNội dung **đậm**.',
+  };
+
+  it('createPost: đúng URL, Bearer, map field + bỏ script/link/comment khỏi HTML', async () => {
+    mockFetch.mockResolvedValue(ok({ data: item, commit: 'abc' }));
+    const a = new NextgencyAdapter(cfg);
+    const post = await a.createPost({
+      title: 'T',
+      slug: 'bai-viet',
+      contentHtml: '<h2>A</h2><p>x</p>\n<!-- hreflang -->\n<link rel="alternate" hreflang="vi" href="u" /><script type="application/ld+json">{}</script>',
+      metaDescription: 'Mô tả',
+      coverImageUrl: 'https://cdn.example.com/a.webp',
+      status: 'publish',
+      categories: ['AI'],
+      tags: ['SEO'],
+    });
+
+    const { url, init } = lastPost();
+    expect(url).toBe('https://nextgency.vn/api/news');
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer key_12345678901234567890');
+    const body = JSON.parse(init.body as string);
+    expect(body).toEqual({
+      title: 'T',
+      slug: 'bai-viet',
+      contentHtml: '<h2>A</h2><p>x</p>',
+      description: 'Mô tả',
+      thumbnail: 'https://cdn.example.com/a.webp',
+      status: 'published',
+      categories: ['AI'],
+      tags: ['SEO'],
+    });
+
+    expect(post.id).toBe('16');
+    expect(post.status).toBe('publish');
+    expect(post.url).toBe('https://nextgency.vn/news/bai-viet-16');
+    expect(post.contentHtml).toContain('<h2>Mở đầu</h2>');
+    expect(post.contentHtml).toContain('<strong>đậm</strong>');
+  });
+
+  it('updatePost: PATCH /api/news/{id}, chỉ gửi trường có mặt, draft → "draft"', async () => {
+    mockFetch.mockResolvedValue(ok({ data: { ...item, status: 'draft' } }));
+    const post = await new NextgencyAdapter(cfg).updatePost('16', { title: 'Mới', status: 'draft' });
+    const [url, init] = mockFetch.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('https://nextgency.vn/api/news/16');
+    expect(init.method).toBe('PATCH');
+    expect(JSON.parse(init.body as string)).toEqual({ title: 'Mới', status: 'draft' });
+    expect(post.status).toBe('draft');
+  });
+
+  it('listPosts: tham số limit/offset/status/q', async () => {
+    mockFetch.mockResolvedValue(ok({ data: [{ ...item, content: undefined }], total: 1 }));
+    const posts = await new NextgencyAdapter(cfg).listPosts({ perPage: 10, page: 2, search: 'ai' });
+    const url = new URL((mockFetch.mock.calls[0] as [string])[0]);
+    expect(url.pathname).toBe('/api/news');
+    expect(url.searchParams.get('status')).toBe('published');
+    expect(url.searchParams.get('q')).toBe('ai');
+    expect(url.searchParams.get('limit')).toBe('10');
+    expect(url.searchParams.get('offset')).toBe('10');
+    expect(posts[0].contentHtml).toBe('');
+  });
+
+  it('listPosts all: phân trang tới hết + lọc theo ngày', async () => {
+    const page1 = Array.from({ length: 100 }, (_, i) => ({ ...item, id: i + 1, date: '2026-01-01' }));
+    const page2 = [{ ...item, id: 101, date: '2026-09-01' }];
+    mockFetch
+      .mockResolvedValueOnce(ok({ data: page1, total: 101 }))
+      .mockResolvedValueOnce(ok({ data: page2, total: 101 }));
+    const posts = await new NextgencyAdapter(cfg).listPosts({ after: '2026-06-01', status: 'any' });
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+    expect(new URL((mockFetch.mock.calls[1] as [string])[0]).searchParams.get('offset')).toBe('100');
+    expect(new URL((mockFetch.mock.calls[0] as [string])[0]).searchParams.has('status')).toBe(false);
+    expect(posts.map((p) => p.id)).toEqual(['101']);
+  });
+
+  it('createPost timeout nhưng server đã tạo bài → trả bài đó, không ném lỗi', async () => {
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
+    mockFetch
+      .mockRejectedValueOnce(new Error('timeout'))
+      .mockResolvedValueOnce(ok({ data: [{ ...item, date: today }], total: 1 }))
+      .mockResolvedValueOnce(ok({ data: { ...item, date: today } }));
+    const post = await new NextgencyAdapter(cfg).createPost({ title: 'T', slug: 'bai-viet', contentHtml: '<p>x</p>' });
+    expect(post.id).toBe('16');
+  });
+
+  it('createPost timeout và không thấy bài → ném lỗi gốc', async () => {
+    mockFetch
+      .mockRejectedValueOnce(new Error('timeout'))
+      .mockResolvedValueOnce(ok({ data: [{ ...item, date: '2020-01-01' }], total: 1 }));
+    await expect(
+      new NextgencyAdapter(cfg).createPost({ title: 'T', slug: 'bai-viet', contentHtml: '<p>x</p>' }),
+    ).rejects.toThrow(/timeout/);
+  });
+
+  it('findPostByUrl: lấy id cuối của /news/{slug}-{id}', async () => {
+    const a = new NextgencyAdapter(cfg);
+    expect(await a.findPostByUrl('https://nextgency.vn/news/5-xu-huong-ai-2026-16')).toBe('16');
+    expect(await a.findPostByUrl('https://nextgency.vn/about')).toBeNull();
+  });
+
+  it('listCategories: gom tên chuyên mục từ mọi bài, id = tên', async () => {
+    mockFetch.mockResolvedValue(
+      ok({ data: [{ ...item, categories: ['Marketing', 'AI'] }, { ...item, id: 2, categories: ['AI'] }], total: 2 }),
+    );
+    expect(await new NextgencyAdapter(cfg).listCategories()).toEqual([
+      { id: 'AI', name: 'AI' },
+      { id: 'Marketing', name: 'Marketing' },
+    ]);
+  });
+
+  it('testConnection: 401 và 503 báo lỗi rõ ràng', async () => {
+    const fail = (status: number) =>
+      ({ ok: false, status, json: async () => ({ error: { message: 'm' } }) }) as unknown as Response;
+    mockFetch.mockResolvedValueOnce(fail(401));
+    await expect(new NextgencyAdapter(cfg).testConnection()).rejects.toThrow(/401.*API key/);
+    mockFetch.mockResolvedValueOnce(fail(503));
+    await expect(new NextgencyAdapter(cfg).testConnection()).rejects.toThrow(/503.*NEWS_API_KEY/);
   });
 });

@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic';
 
 const BodySchema = z.object({
   markdown: z.string().min(1).max(400_000),
-  imageProvider: z.enum(['', 'openai', 'gemini']).optional(),
+  imageProvider: z.enum(['', 'openai', 'gemini', 'kie']).optional(),
   imageModel: z.string().max(120).optional(),
   // Mô tả người dùng muốn ảnh minh họa trông thế nào (tùy chọn) → áp cho mọi ảnh của lần này.
   brief: z.string().max(1000).optional(),

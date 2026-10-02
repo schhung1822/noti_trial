@@ -235,6 +235,7 @@ const PROVIDER_MIN_TIER: Record<string, ModelTier> = {
   qwen: 'economy',
   minimax: 'economy',
   moonshot: 'economy',
+  kie: 'economy', // cổng giá rẻ; app chỉ liệt kê model GPT/Gemini rẻ
   openai: 'standard',
   anthropic: 'premium',
 };

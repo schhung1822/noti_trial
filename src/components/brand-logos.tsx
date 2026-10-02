@@ -4,7 +4,7 @@
 import type { CSSProperties } from 'react';
 import { HARAVAN_SVG, SAPO_ICON_DATA_URI } from './cms-brand-assets';
 
-export type BrandProvider = 'wordpress' | 'wix' | 'shopify' | 'haravan' | 'sapo';
+export type BrandProvider = 'wordpress' | 'wix' | 'shopify' | 'haravan' | 'sapo' | 'nextgency';
 
 // Đường dẫn logomark WordPress chính thức (vòng tròn + chữ W), viewBox 24×24.
 const WORDPRESS_PATH =
@@ -70,6 +70,18 @@ export function BrandLogo({ provider, size = 38 }: { provider: BrandProvider; si
       <div style={{ ...box, background: '#fff', border: '1px solid var(--p-color-border)' }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={SAPO_ICON_DATA_URI} alt="Sapo" width={g} height={g} style={{ objectFit: 'contain' }} />
+      </div>
+    );
+  }
+
+  if (provider === 'nextgency') {
+    // Nextgency - logomark chính thức (chevron ">" + hai tam giác), vẽ lại theo favicon, nền xám nhạt.
+    return (
+      <div style={{ ...box, background: '#efeff0', border: '1px solid var(--p-color-border)' }}>
+        <svg width={size * 0.66} height={size * 0.66} viewBox="60 64 278 271" role="img" aria-label="Nextgency">
+          <path fill="#0b0b0b" d="M62 66h68l68 131-68 136H62l66-136z" />
+          <path fill="#0b0b0b" d="M266 66h68l-68 130zM266 200l70 133h-70z" />
+        </svg>
       </div>
     );
   }

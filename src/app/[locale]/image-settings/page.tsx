@@ -17,21 +17,16 @@ import { useEffect, useState } from 'react';
 import { MagicIcon } from '@/components/icons';
 import { HelpLabel } from '@/components/InfoHint';
 import { AiWorking, ExtLink } from '@/components/ui';
-
-// Fallback nếu API không trả model ảnh nào (vd Imagen ẩn trong ListModels).
-const FALLBACK_IMAGE_MODELS: Record<'openai' | 'gemini', string[]> = {
-  openai: ['gpt-image-1', 'dall-e-3'],
-  gemini: [
-    'imagen-4.0-generate-001',
-    'imagen-4.0-fast-generate-001',
-    'imagen-4.0-ultra-generate-001',
-    'gemini-2.5-flash-image',
-  ],
-};
+import {
+  FALLBACK_IMAGE_MODELS,
+  IMAGE_PROVIDER_LABEL,
+  isImageProvider,
+  type ImageProviderId,
+} from '@/components/image-providers';
 
 interface Cfg {
   systemDesign: string;
-  imageProvider: '' | 'openai' | 'gemini';
+  imageProvider: '' | ImageProviderId;
   imageModel: string;
 }
 
@@ -39,7 +34,7 @@ export default function ImageSettingsPage() {
   const t = useTranslations('imageSettings');
   const locale = useLocale();
   const [cfg, setCfg] = useState<Cfg | null>(null);
-  const [keyed, setKeyed] = useState<Array<'openai' | 'gemini'>>([]);
+  const [keyed, setKeyed] = useState<ImageProviderId[]>([]);
   const [models, setModels] = useState<string[]>([]);
   const [modelsBusy, setModelsBusy] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -82,8 +77,8 @@ export default function ImageSettingsPage() {
   }
 
   // Load model TẠO ẢNH thật từ API của provider (kind=image); rỗng → fallback curated.
-  async function loadModels(provider: '' | 'openai' | 'gemini') {
-    if (provider !== 'openai' && provider !== 'gemini') {
+  async function loadModels(provider: '' | ImageProviderId) {
+    if (!provider) {
       setModels([]);
       return;
     }
@@ -123,8 +118,8 @@ export default function ImageSettingsPage() {
       .then((d: { providers: Array<{ id: string; label: string; hasKey: boolean; enabled: boolean }> }) => {
         setKeyed(
           d.providers
-            .filter((p) => p.hasKey && (p.id === 'openai' || p.id === 'gemini'))
-            .map((p) => p.id as 'openai' | 'gemini'),
+            .filter((p) => p.hasKey && isImageProvider(p.id))
+            .map((p) => p.id as ImageProviderId),
         );
         // Provider text để tối ưu design: mọi provider đang bật + có key.
         setDsProviders(
@@ -135,7 +130,7 @@ export default function ImageSettingsPage() {
      
   }, []);
 
-  function selectImageProvider(v: '' | 'openai' | 'gemini') {
+  function selectImageProvider(v: '' | ImageProviderId) {
     patch({ imageProvider: v, imageModel: '' });
     void loadModels(v);
   }
@@ -231,7 +226,7 @@ export default function ImageSettingsPage() {
                 options={[
                   { label: t('auto'), value: '' },
                   ...keyed.map((p) => ({
-                    label: p === 'openai' ? 'OpenAI (gpt-image / DALL·E)' : 'Gemini (Imagen)',
+                    label: IMAGE_PROVIDER_LABEL[p],
                     value: p,
                   })),
                 ]}

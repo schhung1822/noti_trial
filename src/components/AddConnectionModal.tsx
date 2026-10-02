@@ -5,7 +5,10 @@ import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { localeNames, locales } from '@/i18n/config';
 
-export type CmsProvider = 'wordpress' | 'wix' | 'shopify' | 'haravan' | 'sapo';
+export type CmsProvider = 'wordpress' | 'wix' | 'shopify' | 'haravan' | 'sapo' | 'nextgency';
+
+// Website tin tức Nextgency (dự án nextgencyvite) - điền sẵn khi chọn provider này.
+const NEXTGENCY_DEFAULT_URL = 'https://nextgency.vn';
 
 interface FieldDef {
   key: string;
@@ -70,6 +73,13 @@ export const PROVIDER_CFG: Record<
     ],
     guideKey: 'guideSapo',
   },
+  nextgency: {
+    name: 'Nextgency News',
+    baseLabel: 'Website URL',
+    basePlaceholder: NEXTGENCY_DEFAULT_URL,
+    fields: [{ key: 'apiKey', label: 'API Key', password: true }],
+    guideKey: 'guideNextgency',
+  },
 };
 
 // Modal thêm kết nối CMS (WordPress/Wix/Shopify). Dùng chung cho trang Quản lý kết nối.
@@ -87,7 +97,7 @@ export function AddConnectionModal({
   const tc = useTranslations('connections');
   const [provider, setProvider] = useState<CmsProvider>(presetProvider ?? 'wordpress');
   const [label, setLabel] = useState('');
-  const [baseUrl, setBaseUrl] = useState('');
+  const [baseUrl, setBaseUrl] = useState(presetProvider === 'nextgency' ? NEXTGENCY_DEFAULT_URL : '');
   const [lang, setLang] = useState(locale);
   const [pathStrategy, setPathStrategy] = useState<'subdir' | 'subdomain'>('subdir');
   const [seoPlugin, setSeoPlugin] = useState('none');
@@ -166,10 +176,12 @@ export function AddConnectionModal({
               { label: 'Shopify', value: 'shopify' },
               { label: 'Haravan', value: 'haravan' },
               { label: 'Sapo', value: 'sapo' },
+              { label: 'Nextgency News', value: 'nextgency' },
             ]}
             value={provider}
             onChange={(v) => {
               setProvider(v as CmsProvider);
+              if (v === 'nextgency' && !baseUrl.trim()) setBaseUrl(NEXTGENCY_DEFAULT_URL);
               setCreds({});
               setResult(null);
             }}

@@ -497,10 +497,10 @@
     "aiHint": "Chọn AI và model dùng để tạo ảnh bìa & ảnh minh họa.",
     "provider": "AI tạo ảnh",
     "model": "Model",
-    "auto": "Tự động (OpenAI ưu tiên, rồi Gemini)",
+    "auto": "Tự động (OpenAI ưu tiên, rồi Gemini, rồi Kie.ai)",
     "modelDefault": "Mặc định",
     "modelLoading": "Đang tải model ảnh…",
-    "noImageKey": "Chưa có key OpenAI/Gemini hỗ trợ tạo ảnh. Thêm ở API Keys & AI.",
+    "noImageKey": "Chưa có key OpenAI/Gemini/Kie.ai hỗ trợ tạo ảnh. Thêm ở API Keys & AI.",
     "optimizeAi": "Tối ưu bằng AI",
     "optimizing": "Đang tối ưu…",
     "optimizeHint": "Nhập ý tưởng/mô tả thô rồi bấm “Tối ưu bằng AI”. AI sẽ chuẩn hóa thành 7 mục: Visual Style, Color Palette, Typography, Hiệu ứng, Components, Layout, Quy tắc bắt buộc — dạng dễ cho AI dùng làm prompt tạo ảnh.",
@@ -818,7 +818,8 @@
     "optional": "tùy chọn",
     "language": "Ngôn ngữ",
     "guideHaravan": "Cách lấy Access Token cho Haravan:\n1) Haravan admin → Ứng dụng (Apps) → Ứng dụng riêng (Private apps) → Tạo ứng dụng.\n2) Bật quyền Nội dung: read_content + write_content (blog/bài viết).\n3) Lưu và copy Access Token dán vào ô bên dưới.\n4) Store URL: domain shop (vd your-store.myharavan.com). Blog ID để trống để dùng blog đầu tiên.",
-    "guideSapo": "Cách lấy API key cho Sapo:\n1) Sapo admin → Cấu hình → Ứng dụng riêng (Private apps) → Tạo ứng dụng.\n2) Bật quyền read_content + write_content (blog/bài viết).\n3) Copy API key + API secret dán vào các ô bên dưới.\n4) Store domain dạng your-store.mysapo.net. Blog ID để trống để dùng blog đầu tiên."
+    "guideSapo": "Cách lấy API key cho Sapo:\n1) Sapo admin → Cấu hình → Ứng dụng riêng (Private apps) → Tạo ứng dụng.\n2) Bật quyền read_content + write_content (blog/bài viết).\n3) Copy API key + API secret dán vào các ô bên dưới.\n4) Store domain dạng your-store.mysapo.net. Blog ID để trống để dùng blog đầu tiên.",
+    "guideNextgency": "Cách kết nối website tin tức Nextgency:\n1) Xin quản trị viên API key đăng tin (biến NEWS_API_KEY trên Vercel của dự án nextgencyvite, tối thiểu 20 ký tự).\n2) Website URL: https://nextgency.vn (tên miền chính, không thêm /api/news).\n3) Dán API key vào ô bên dưới, kiểm tra kết nối rồi lưu.\nLưu ý: mỗi lần đăng/sửa bài, website build lại nên bài hiện sau khoảng 1-2 phút. Ảnh đại diện cần có URL công khai."
   },
   "settings": {
     "deleteConfirmTitle": "Xác nhận xóa kết nối",

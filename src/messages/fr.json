@@ -497,10 +497,10 @@
     "aiHint": "Choisissez l'AI et le modèle pour générer les couvertures et illustrations.",
     "provider": "AI image",
     "model": "Modèle",
-    "auto": "Automatique (OpenAI en priorité, puis Gemini)",
+    "auto": "Automatique (OpenAI en priorité, puis Gemini, puis Kie.ai)",
     "modelDefault": "Par défaut",
     "modelLoading": "Chargement des modèles image…",
-    "noImageKey": "Aucune clé OpenAI/Gemini compatible avec la génération d'images. Ajoutez-en une dans Clés API & AI.",
+    "noImageKey": "Aucune clé OpenAI/Gemini/Kie.ai compatible avec la génération d'images. Ajoutez-en une dans Clés API & AI.",
     "optimizeAi": "Optimiser avec l’IA",
     "optimizing": "Optimisation…",
     "optimizeHint": "Saisissez des idées/notes brutes puis cliquez sur « Optimiser avec l’IA ». L’IA les structure en 7 sections : Visual Style, Color Palette, Typography, Effets, Components, Layout, Règles obligatoires — prêtes à servir de prompt de génération d’image.",
@@ -818,7 +818,8 @@
     "optional": "facultatif",
     "language": "Langue",
     "guideHaravan": "Obtenir un jeton d'accès Haravan :\n1) Admin Haravan → Apps → Private apps → Créer une app.\n2) Activez les permissions Contenu : read_content + write_content (blogs/articles).\n3) Enregistrez et copiez le jeton d'accès dans le champ ci-dessous.\n4) Store URL : domaine de la boutique (ex. your-store.myharavan.com). Laissez Blog ID vide pour le premier blog.",
-    "guideSapo": "Obtenir les identifiants API Sapo :\n1) Admin Sapo → Configuration → Private apps → Créer une app.\n2) Activez read_content + write_content (blogs/articles).\n3) Copiez l'API key + l'API secret dans les champs ci-dessous.\n4) Store domain du type your-store.mysapo.net. Laissez Blog ID vide pour le premier blog."
+    "guideSapo": "Obtenir les identifiants API Sapo :\n1) Admin Sapo → Configuration → Private apps → Créer une app.\n2) Activez read_content + write_content (blogs/articles).\n3) Copiez l'API key + l'API secret dans les champs ci-dessous.\n4) Store domain du type your-store.mysapo.net. Laissez Blog ID vide pour le premier blog.",
+    "guideNextgency": "Connecter le site d'actualités Nextgency :\n1) Demandez la clé API d'actualités à votre administrateur (variable NEWS_API_KEY du projet nextgencyvite sur Vercel, 20 caractères minimum).\n2) Website URL : https://nextgency.vn (domaine principal, sans /api/news).\n3) Collez l'API key ci-dessous, testez la connexion puis enregistrez.\nRemarque : chaque publication ou modification reconstruit le site, l'article apparaît donc après environ 1-2 minutes. L'image de couverture doit avoir une URL publique."
   },
   "settings": {
     "deleteConfirmTitle": "Confirmer la suppression",

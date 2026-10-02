@@ -497,10 +497,10 @@
     "aiHint": "Choose the AI and model used to generate cover & illustration images.",
     "provider": "Image AI",
     "model": "Model",
-    "auto": "Automatic (OpenAI first, then Gemini)",
+    "auto": "Automatic (OpenAI first, then Gemini, then Kie.ai)",
     "modelDefault": "Default",
     "modelLoading": "Loading image models…",
-    "noImageKey": "No OpenAI/Gemini key that supports image generation. Add one in API Keys & AI.",
+    "noImageKey": "No OpenAI/Gemini/Kie.ai key that supports image generation. Add one in API Keys & AI.",
     "optimizeAi": "Optimize with AI",
     "optimizing": "Optimizing…",
     "optimizeHint": "Enter rough ideas/notes then click “Optimize with AI”. It normalizes them into 7 sections: Visual Style, Color Palette, Typography, Effects, Components, Layout, Mandatory rules — formatted for AI to use as an image prompt.",
@@ -818,7 +818,8 @@
     "optional": "optional",
     "language": "Language",
     "guideHaravan": "How to get a Haravan Access Token:\n1) Haravan admin → Apps → Private apps → Create app.\n2) Enable Content permissions: read_content + write_content (blogs/articles).\n3) Save and copy the Access Token into the field below.\n4) Store URL: your shop domain (e.g. your-store.myharavan.com). Leave Blog ID empty to use the first blog.",
-    "guideSapo": "How to get Sapo API credentials:\n1) Sapo admin → Configuration → Private apps → Create app.\n2) Enable read_content + write_content (blogs/articles).\n3) Copy the API key + API secret into the fields below.\n4) Store domain like your-store.mysapo.net. Leave Blog ID empty to use the first blog."
+    "guideSapo": "How to get Sapo API credentials:\n1) Sapo admin → Configuration → Private apps → Create app.\n2) Enable read_content + write_content (blogs/articles).\n3) Copy the API key + API secret into the fields below.\n4) Store domain like your-store.mysapo.net. Leave Blog ID empty to use the first blog.",
+    "guideNextgency": "How to connect the Nextgency news website:\n1) Ask your administrator for the news API key (the NEWS_API_KEY variable on the nextgencyvite project on Vercel, at least 20 characters).\n2) Website URL: https://nextgency.vn (the main domain, without /api/news).\n3) Paste the API key below, test the connection, then save.\nNote: every publish or update rebuilds the website, so posts appear after about 1-2 minutes. The cover image needs a public URL."
   },
   "settings": {
     "deleteConfirmTitle": "Confirm delete connection",
