@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "seo-geo": {
+      "type": "http",
+      "url": "${SEO_GEO_MCP_URL:-http://localhost:3000/api/mcp}",
+      "headers": {
+        "Authorization": "Bearer ${SEO_GEO_MCP_TOKEN}"
+      }
+    }
+  }
+}

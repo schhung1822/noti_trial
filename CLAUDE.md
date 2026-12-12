@@ -105,7 +105,8 @@ SEO-GEO/
 │   │   ├── aeo/               # Chấm điểm AEO (answer engine: snippet, PAA, voice)
 │   │   ├── geo/               # Chấm điểm + sửa GEO
 │   │   ├── keywords/          # KeywordProvider + DataForSEO impl
-│   │   └── cms/               # Adapter WordPress & Wix (cùng 1 interface)
+│   │   ├── cms/               # Adapter WordPress & Wix (cùng 1 interface)
+│   │   └── mcp/               # MCP server (tool cho Claude/AI client) — xem docs/MCP.md
 │   ├── components/            # Component UI dùng lại (bọc Polaris)
 │   └── jobs/                  # Worker BullMQ
 └── tests/
