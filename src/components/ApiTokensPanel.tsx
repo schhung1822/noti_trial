@@ -24,6 +24,14 @@ interface Token {
   revoked?: boolean;
 }
 
+interface Grant {
+  id: string;
+  clientName: string;
+  userName: string;
+  createdAt: string;
+  lastUsedAt?: string;
+}
+
 // Quản lý API token của biz: tạo (hiện token thô 1 lần), thu hồi, kèm hướng dẫn gọi API.
 export function ApiTokensPanel({ bizId }: { bizId: string }) {
   const t = useTranslations('biz');
@@ -47,6 +55,24 @@ export function ApiTokensPanel({ bizId }: { bizId: string }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Ứng dụng đã kết nối qua OAuth (Claude, ChatGPT, Cursor...) với MCP server của biz.
+  const [grants, setGrants] = useState<Grant[] | null>(null);
+  const loadGrants = useCallback(async () => {
+    const res = await fetch(`/api/biz/${bizId}/oauth-grants`);
+    if (res.ok) setGrants((await res.json()).grants ?? []);
+    else setGrants([]);
+  }, [bizId]);
+
+  useEffect(() => {
+    void loadGrants();
+  }, [loadGrants]);
+
+  async function disconnect(id: string) {
+    if (!confirm(t('oauthDisconnectConfirm'))) return;
+    const res = await fetch(`/api/biz/${bizId}/oauth-grants?grantId=${id}`, { method: 'DELETE' });
+    if (res.ok) await loadGrants();
+  }
 
   async function create() {
     setBusy(true);
@@ -179,6 +205,49 @@ export function ApiTokensPanel({ bizId }: { bizId: string }) {
           ))}
         </BlockStack>
       )}
+
+      <Divider />
+
+      {/* Ứng dụng AI đã kết nối qua OAuth (MCP) */}
+      <BlockStack gap="200">
+        <Text as="h3" variant="headingSm">
+          {t('oauthAppsTitle')}
+        </Text>
+        <Text as="p" tone="subdued" variant="bodySm">
+          {t('oauthAppsHelp', { url: `${origin || 'https://your-domain'}/api/mcp` })}
+        </Text>
+        {grants === null ? (
+          <Text as="p" tone="subdued" variant="bodySm">
+            …
+          </Text>
+        ) : grants.length === 0 ? (
+          <Text as="p" tone="subdued" variant="bodySm">
+            {t('oauthAppsEmpty')}
+          </Text>
+        ) : (
+          grants.map((g) => (
+            <Box key={g.id} padding="300" borderWidth="025" borderColor="border" borderRadius="200">
+              <InlineStack align="space-between" blockAlign="center" wrap gap="200">
+                <BlockStack gap="050">
+                  <Text as="span" variant="bodyMd" fontWeight="medium">
+                    {g.clientName}
+                  </Text>
+                  <Text as="span" tone="subdued" variant="bodySm">
+                    {g.userName ? `${t('oauthConnectedBy')}: ${g.userName} · ` : ''}
+                    {t('tokenCreatedAt')}: {new Date(g.createdAt).toLocaleDateString()}
+                    {g.lastUsedAt
+                      ? ` · ${t('tokenLastUsed')}: ${new Date(g.lastUsedAt).toLocaleDateString()}`
+                      : ` · ${t('tokenNeverUsed')}`}
+                  </Text>
+                </BlockStack>
+                <Button size="slim" tone="critical" variant="plain" onClick={() => void disconnect(g.id)}>
+                  {t('oauthDisconnect')}
+                </Button>
+              </InlineStack>
+            </Box>
+          ))
+        )}
+      </BlockStack>
 
       <Divider />
 

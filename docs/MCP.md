@@ -4,12 +4,15 @@ App có sẵn một **MCP server** (Model Context Protocol) để các trợ lý
 Claude Desktop, claude.ai), Cursor, ChatGPT… làm việc trực tiếp với dữ liệu nội dung của một biz.
 
 - **Endpoint:** `POST {APP_URL}/api/mcp`, transport *Streamable HTTP*, chế độ stateless, trả JSON.
-- **Xác thực:** header `Authorization: Bearer sg_...`, dùng chính **API token của biz** (tạo ở
-  Cài đặt biz → API token, giống `/api/v1`). Gói của biz phải có tính năng **API**. Token thu hồi hoặc
-  biz hạ gói thì token ngừng hoạt động ngay.
+- **Xác thực:** header `Authorization: Bearer ...`, nhận 2 loại token. Gói của biz phải có tính năng
+  **API**; biz hạ gói thì mọi token ngừng hoạt động ngay.
+  - **OAuth 2.1** (`sgo_...`): dành cho connector của Claude (claude.ai / Claude Desktop), ChatGPT, Cursor.
+    Người dùng chỉ dán URL `https://<domain>/api/mcp`, bấm Connect, đăng nhập và chọn biz. Xem mục *OAuth* bên dưới.
+  - **API token của biz** (`sg_...`, tạo ở Biz → API token, giống `/api/v1`): cho Claude Code, curl, script.
 - **Phạm vi dữ liệu:** chỉ biz sở hữu token. Mỗi tool chạy trong `runWithBiz` của token.
 - **Giới hạn tần suất:** 120 request/phút cho mỗi token + IP. Body tối đa 1 MB.
-- Code: [src/lib/mcp/server.ts](../src/lib/mcp/server.ts) (tool), [src/app/api/mcp/route.ts](../src/app/api/mcp/route.ts) (HTTP + auth).
+- Code: [src/lib/mcp/server.ts](../src/lib/mcp/server.ts) (tool), [src/app/api/mcp/route.ts](../src/app/api/mcp/route.ts) (HTTP + auth),
+  [src/lib/oauth/](../src/lib/oauth/) (OAuth).
 
 ## Tool
 
@@ -34,7 +37,41 @@ Chấm điểm dùng đúng `buildScoreInput` + `scoreSeo`/`scoreAeo`/`scoreGeo`
 - **Gọi AI / DataForSEO** (viết bài, nghiên cứu từ khóa): tốn credit và quota của biz. Nếu cần thêm,
   phải trừ quota (`ownerQuotaStatus`) và giới hạn chi phí như các route `/api/articles`, `/api/keywords`.
 
+## OAuth
+
+Theo đặc tả *MCP Authorization*: RFC 9728, RFC 8414, RFC 7591 (Dynamic Client Registration), PKCE S256
+bắt buộc, RFC 7009 (revoke). Không cần cấu hình gì thêm ngoài **`APP_URL`** đúng domain công khai (vd
+`https://app.nextgency.vn`): issuer và mọi URL trong metadata lấy từ biến này.
+
+| Endpoint | Việc |
+|----------|------|
+| `GET /.well-known/oauth-protected-resource[/api/mcp]` | Metadata resource: authorization server nào cấp token cho `/api/mcp` |
+| `GET /.well-known/oauth-authorization-server` | Metadata authorization server |
+| `POST /api/oauth/register` | Client tự đăng ký (giới hạn 20 lần/giờ/IP) |
+| `GET /oauth/authorize` | Trang đồng ý: đăng nhập → chọn biz → Cho phép / Từ chối |
+| `POST /api/oauth/token` | Đổi mã (kèm `code_verifier`) hoặc refresh token lấy access token |
+| `POST /api/oauth/revoke` | Client thu hồi token |
+
+- `/api/mcp` trả `401` kèm `WWW-Authenticate: Bearer resource_metadata="..."` khi thiếu/sai token → client tự
+  khám phá và mở trang đăng nhập.
+- Chỉ **chủ hoặc quản trị** của biz có gói API mới cấp quyền được (giống tạo API token). Quyền được kiểm
+  lại ở mỗi request: bị hạ quyền / xóa khỏi biz / biz bị khóa / hạ gói → token hết tác dụng ngay.
+- Access token sống 1 giờ; refresh token 30 ngày, **xoay vòng** mỗi lần làm mới. Refresh cũ bị dùng lại
+  → coi là bị đánh cắp, thu hồi cả kết nối. Mã cấp quyền sống 10 phút, dùng 1 lần.
+- Chỉ lưu **hash** của client secret / mã / token, trong `oauth-clients.json`, `oauth-codes.json`,
+  `oauth-grants.json` (toàn cục, qua json-store nên chạy cả driver file lẫn prisma).
+- redirect_uri: `https://`, `http://localhost|127.0.0.1` (đổi cổng được, RFC 8252) hoặc scheme app native
+  (vd `cursor://`). Phải khớp chính xác URI đã đăng ký.
+- Quản lý: **Biz → API token → Ứng dụng đã kết nối (OAuth)** liệt kê app đã cấp quyền, bấm *Ngắt kết nối* để
+  thu hồi ngay.
+
 ## Kết nối
+
+### Claude (claude.ai, Claude Desktop) - custom connector
+
+Settings → Connectors → *Add custom connector* → URL `https://<domain>/api/mcp`. **Để trống** OAuth Client
+ID / Client Secret trong Advanced settings (Claude tự đăng ký). Bấm *Connect* → đăng nhập → chọn biz →
+*Cho phép*. ChatGPT, Cursor làm tương tự.
 
 ### Claude Code (repo này)
 
@@ -51,10 +88,10 @@ Hoặc thêm cho mọi dự án:
 claude mcp add --transport http seo-geo https://app.example.com/api/mcp --header "Authorization: Bearer sg_..."
 ```
 
-### Claude Desktop, Cursor và client khác
+### Client khác không có OAuth
 
 Khai báo server HTTP với URL `https://<domain>/api/mcp` và header `Authorization: Bearer sg_...`.
-Client chỉ hỗ trợ stdio thì dùng cầu nối `npx mcp-remote https://<domain>/api/mcp --header "Authorization: Bearer sg_..."`.
+Client chỉ hỗ trợ stdio thì dùng cầu nối `npx mcp-remote https://<domain>/api/mcp` (tự chạy OAuth).
 
 ### Kiểm tra nhanh bằng curl
 

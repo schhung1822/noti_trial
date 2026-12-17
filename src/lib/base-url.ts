@@ -10,6 +10,17 @@
 // self-host đã tài liệu: chỉ proxy 443 ra ngoài).
 import { env } from './env';
 
+// Như requestBaseUrl nhưng chỉ cần header (dùng được trong server component, nơi không có req.url).
+// Không có APP_URL/X-Forwarded-Host → dùng Host; localhost/127.0.0.1 là http, còn lại https.
+export function baseUrlFromHeaders(h: Headers): string {
+  if (env.appUrl) return env.appUrl;
+  const host = h.get('x-forwarded-host')?.split(',')[0]?.trim() || h.get('host') || 'localhost:3000';
+  const proto =
+    h.get('x-forwarded-proto')?.split(',')[0]?.trim() ||
+    (/^(localhost|127\.0\.0\.1|\[::1\])(:|$)/.test(host) ? 'http' : 'https');
+  return `${proto}://${host}`;
+}
+
 export function requestBaseUrl(req: Request): string {
   if (env.appUrl) return env.appUrl;
   const xfh = req.headers.get('x-forwarded-host')?.split(',')[0]?.trim();

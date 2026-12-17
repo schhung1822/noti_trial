@@ -33,6 +33,18 @@ const nextConfig = {
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },
+  // OAuth cho MCP: metadata chuẩn nằm ở /.well-known/... (RFC 9728 / RFC 8414). Client có thể gọi
+  // dạng gốc hoặc có hậu tố đường dẫn resource (vd /.well-known/oauth-protected-resource/api/mcp).
+  async rewrites() {
+    const pr = '/api/oauth/metadata/protected-resource';
+    const as = '/api/oauth/metadata/authorization-server';
+    return [
+      { source: '/.well-known/oauth-protected-resource', destination: pr },
+      { source: '/.well-known/oauth-protected-resource/:path*', destination: pr },
+      { source: '/.well-known/oauth-authorization-server', destination: as },
+      { source: '/.well-known/oauth-authorization-server/:path*', destination: as },
+    ];
+  },
 };
 
 export default withNextIntl(nextConfig);

@@ -106,7 +106,8 @@ SEO-GEO/
 │   │   ├── geo/               # Chấm điểm + sửa GEO
 │   │   ├── keywords/          # KeywordProvider + DataForSEO impl
 │   │   ├── cms/               # Adapter WordPress & Wix (cùng 1 interface)
-│   │   └── mcp/               # MCP server (tool cho Claude/AI client) — xem docs/MCP.md
+│   │   ├── mcp/               # MCP server (tool cho Claude/AI client) — xem docs/MCP.md
+│   │   └── oauth/             # OAuth 2.1 cho MCP (DCR, PKCE, token) — xem docs/MCP.md
 │   ├── components/            # Component UI dùng lại (bọc Polaris)
 │   └── jobs/                  # Worker BullMQ
 └── tests/

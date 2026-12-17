@@ -8,9 +8,9 @@ import { afterAll, describe, expect, it, vi } from 'vitest';
 const BIZ = 'biz_mcproutetest';
 
 vi.mock('@/lib/auth/bearer', () => ({
-  bearerAuth: async (req: Request) =>
+  mcpBearerAuth: async (req: Request) =>
     req.headers.get('authorization') === 'Bearer sg_test'
-      ? { token: { id: 'tok_test', bizId: BIZ, createdBy: 'u_test' } }
+      ? { principal: { id: 'tok_test', bizId: BIZ, createdBy: 'u_test', kind: 'api_token' } }
       : { response: NextResponse.json({ error: 'Thiếu token' }, { status: 401 }) },
 }));
 
@@ -30,9 +30,18 @@ afterAll(async () => {
 });
 
 describe('/api/mcp', () => {
-  it('không có token → 401', async () => {
+  it('không có token → 401 kèm WWW-Authenticate trỏ tới metadata OAuth', async () => {
     const res = await rpc({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, null);
     expect(res.status).toBe(401);
+    expect(res.headers.get('www-authenticate')).toMatch(
+      /^Bearer resource_metadata="https?:\/\/[^"]+\/\.well-known\/oauth-protected-resource\/api\/mcp"$/,
+    );
+  });
+
+  it('token sai → 401 với error="invalid_token"', async () => {
+    const res = await rpc({ jsonrpc: '2.0', id: 1, method: 'tools/list' }, 'sg_wrong');
+    expect(res.status).toBe(401);
+    expect(res.headers.get('www-authenticate')).toContain('error="invalid_token"');
   });
 
   it('GET → 405 (stateless, không có luồng SSE)', async () => {

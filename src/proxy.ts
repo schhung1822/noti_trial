@@ -47,11 +47,11 @@ export default function proxy(req: NextRequest) {
 }
 
 export const config = {
-  // Bỏ qua API, file tĩnh, _next và các trang KHÔNG gắn locale: /login, /onboarding, /generated,
-  // /share. RIÊNG /share/:path* được thêm vào để proxy chạy được (bắt bot MXH ở trên); người
+  // Bỏ qua API, file tĩnh, _next và các trang KHÔNG gắn locale: /login, /onboarding, /oauth (trang
+  // đồng ý cấp quyền cho MCP client), /generated, /share. RIÊNG /share/:path* được thêm vào để proxy chạy được (bắt bot MXH ở trên); người
   // dùng thật vẫn được next() trả trang đầy đủ.
   matcher: [
-    '/((?!api|_next|_vercel|login|onboarding|generated|share|.*\\..*).*)',
+    '/((?!api|_next|_vercel|login|onboarding|oauth|generated|share|.*\\..*).*)',
     '/share/:path*',
   ],
 };

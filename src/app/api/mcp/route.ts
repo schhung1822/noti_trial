@@ -1,15 +1,21 @@
 import { NextResponse } from 'next/server';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
-import { bearerAuth } from '@/lib/auth/bearer';
+import { mcpBearerAuth } from '@/lib/auth/bearer';
+import { baseUrlFromHeaders } from '@/lib/base-url';
 import { createMcpServer } from '@/lib/mcp/server';
+import { protectedResourceMetadataUrl } from '@/lib/oauth/config';
+import { CORS_HEADERS, corsPreflight } from '@/lib/oauth/http';
 import { clientIp, rateLimit } from '@/lib/security/rate-limit';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 // MCP server qua Streamable HTTP (https://modelcontextprotocol.io). Endpoint: POST /api/mcp.
-// Xác thực giống /api/v1: header "Authorization: Bearer sg_..." (API token tạo trong biz), gói của biz
-// phải có tính năng API. Mọi tool chạy trong biz của token.
+// Xác thực: header "Authorization: Bearer ..." nhận 2 loại token, gói của biz phải có tính năng API:
+//  - sg_...  API token tạo trong biz (Claude Code qua .mcp.json, curl) - giống /api/v1.
+//  - sgo_... OAuth access token (connector của Claude, ChatGPT, Cursor) - xem src/lib/oauth/.
+// Thiếu/sai token → 401 kèm WWW-Authenticate trỏ tới metadata OAuth (RFC 9728) để client tự đi đăng
+// nhập. Mọi tool chạy trong biz của token.
 //
 // Chế độ STATELESS: mỗi request tạo server + transport mới, không giữ session trong RAM → chạy đúng
 // khi scale nhiều instance / restart, và không rò ngữ cảnh biz giữa các request.
@@ -21,18 +27,33 @@ function jsonRpcError(status: number, message: string, headers?: Record<string, 
   );
 }
 
-export async function POST(req: Request) {
-  const a = await bearerAuth(req);
-  if ('response' in a) return a.response;
+// 401 → thêm WWW-Authenticate để client MCP tìm ra authorization server (MCP Authorization spec).
+function withAuthChallenge(req: Request, res: Response): Response {
+  if (res.status !== 401) return res;
+  const hasToken = /^Bearer\s+\S+/i.test(req.headers.get('authorization') ?? '');
+  const meta = protectedResourceMetadataUrl(baseUrlFromHeaders(req.headers));
+  res.headers.set(
+    'WWW-Authenticate',
+    `Bearer ${hasToken ? 'error="invalid_token", ' : ''}resource_metadata="${meta}"`,
+  );
+  for (const [k, v] of Object.entries(CORS_HEADERS)) res.headers.set(k, v);
+  res.headers.set('Access-Control-Expose-Headers', 'WWW-Authenticate');
+  return res;
+}
 
-  const rl = rateLimit(`mcp:${a.token.id}:${clientIp(req)}`, 120, 60_000);
+export async function POST(req: Request) {
+  const a = await mcpBearerAuth(req);
+  if ('response' in a) return withAuthChallenge(req, a.response);
+  const principal = a.principal;
+
+  const rl = rateLimit(`mcp:${principal.id}:${clientIp(req)}`, 120, 60_000);
   if (!rl.ok) {
     return jsonRpcError(429, `Quá nhiều yêu cầu. Thử lại sau ${rl.retryAfter}s.`, {
       'Retry-After': String(rl.retryAfter),
     });
   }
 
-  const server = createMcpServer({ userId: a.token.createdBy, bizId: a.token.bizId });
+  const server = createMcpServer({ userId: principal.createdBy, bizId: principal.bizId });
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined, // stateless
     enableJsonResponse: true, // trả JSON thẳng, không mở SSE (tool đều chạy nhanh)
@@ -40,7 +61,10 @@ export async function POST(req: Request) {
   });
   try {
     await server.connect(transport);
-    return await transport.handleRequest(req);
+    const res = await transport.handleRequest(req);
+    // CORS cho client chạy trên trình duyệt (vd MCP Inspector). An toàn: xác thực bằng Bearer, không cookie.
+    for (const [k, v] of Object.entries(CORS_HEADERS)) res.headers.set(k, v);
+    return res;
   } catch (err) {
     console.error('[mcp] lỗi xử lý request:', err instanceof Error ? err.message : err);
     return jsonRpcError(500, 'Lỗi máy chủ MCP.');
@@ -60,3 +84,4 @@ function methodNotAllowed() {
 
 export const GET = methodNotAllowed;
 export const DELETE = methodNotAllowed;
+export const OPTIONS = corsPreflight;
