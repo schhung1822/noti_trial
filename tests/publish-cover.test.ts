@@ -10,7 +10,11 @@ import { runPublish } from '@/lib/publish/run';
 import { safeFetch, safeFetchBuffer } from '@/lib/security/safe-fetch';
 import { createConnection } from '@/lib/store/connections';
 
-vi.mock('@/lib/security/safe-fetch', () => ({ safeFetch: vi.fn(), safeFetchBuffer: vi.fn() }));
+vi.mock('@/lib/security/safe-fetch', async (orig) => ({
+  ...(await orig<typeof import('@/lib/security/safe-fetch')>()),
+  safeFetch: vi.fn(),
+  safeFetchBuffer: vi.fn(),
+}));
 
 const ctx = { userId: 'u_t', bizId: 'biz_publishcovertest' };
 const FILE = '/generated/zz-publish-cover-test.jpg';

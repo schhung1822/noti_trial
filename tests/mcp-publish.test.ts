@@ -9,12 +9,16 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { runWithBiz } from '@/lib/biz/context';
 import { env } from '@/lib/env';
 import { createMcpServer } from '@/lib/mcp/server';
-import { safeFetch, safeFetchBuffer } from '@/lib/security/safe-fetch';
+import { SafeFetchNetworkError, safeFetch, safeFetchBuffer } from '@/lib/security/safe-fetch';
 import { saveArticleConfig } from '@/lib/store/article-config';
 import { getArticle, upsertArticle } from '@/lib/store/articles';
 import { createConnection } from '@/lib/store/connections';
 
-vi.mock('@/lib/security/safe-fetch', () => ({ safeFetch: vi.fn(), safeFetchBuffer: vi.fn() }));
+vi.mock('@/lib/security/safe-fetch', async (orig) => ({
+  ...(await orig<typeof import('@/lib/security/safe-fetch')>()),
+  safeFetch: vi.fn(),
+  safeFetchBuffer: vi.fn(),
+}));
 vi.mock('@/lib/oauth/authorize', () => ({ bizEligibility: async () => 'ok' }));
 // Không bao giờ gọi AI thật: coi như hệ thống chưa có key tạo ảnh.
 vi.mock('@/lib/ai/images', async (orig) => ({
@@ -33,6 +37,7 @@ const generated: string[] = [];
 // ─── Website giả ───
 const writes: Array<{ method: string; url: string; body: Record<string, unknown> }> = [];
 let stored: Record<string, unknown> = {};
+let failNextWrite = false; // giả lập máy chủ không ra được mạng ở lần ghi kế tiếp
 
 const json = (data: unknown, status = 200) => new Response(JSON.stringify(data), { status });
 
@@ -45,6 +50,10 @@ vi.mocked(safeFetch).mockImplementation(async (url, init) => {
   }
   if (method === 'GET') {
     return /\/api\/news\/\d+$/.test(url) ? json({ data: stored }) : json({ data: [], total: 0 });
+  }
+  if (failNextWrite) {
+    failNextWrite = false;
+    throw new SafeFetchNetworkError('Máy chủ không kết nối được tới site.test: ENETUNREACH 2001:db8::1:443', true);
   }
   const body = JSON.parse(String(init?.body));
   writes.push({ method, url, body });
@@ -199,6 +208,17 @@ describe('sau khi biz bật quyền', () => {
     const r = await call('preview_publish', args());
     expect(r.structuredContent!.blockers[0]).toContain('APP_URL');
     expect(r.structuredContent!.confirmToken).toBeNull();
+  });
+
+  it('lỗi kết nối khi tạo bài → báo rõ nguyên nhân và bài CHƯA được tạo', async () => {
+    env.appUrl = APP;
+    const preview = await call('preview_publish', args());
+    failNextWrite = true;
+    const r = await call('publish_article', { ...args(), confirmToken: preview.structuredContent!.confirmToken });
+    expect(errorText(r)).toContain('ENETUNREACH');
+    expect(errorText(r)).toContain('CHƯA được tạo');
+    expect(writes).toHaveLength(0);
+    expect((await track()).status).not.toBe('published');
   });
 
   it('đăng chỉ chạy với đúng confirmToken, gửi ảnh bìa và ảnh trong bài', async () => {

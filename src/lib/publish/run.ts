@@ -9,7 +9,7 @@ import { buildHreflang } from '../cms';
 import { fillMissingAltHtml } from '../content/alt';
 import { dedash } from '../content/dedash';
 import { env } from '../env';
-import { safeFetchBuffer } from '../security/safe-fetch';
+import { SafeFetchNetworkError, safeFetchBuffer } from '../security/safe-fetch';
 import type { CmsAdapter, CmsPost } from '../cms/types';
 import {
   buildJsonLd,
@@ -52,6 +52,8 @@ export class PublishError extends Error {
   constructor(
     message: string,
     readonly code: 'connection_not_found' | 'cms_error',
+    // true = lệnh tạo/cập nhật CHẮC CHẮN chưa tới site (hỏng ngay lúc mở kết nối).
+    readonly notSent = false,
   ) {
     super(message);
   }
@@ -324,6 +326,10 @@ export async function runPublish(input: RunPublishInput): Promise<RunPublishResu
     };
   } catch (err) {
     await setConnectionStatus(connectionId, 'error');
-    throw new PublishError(err instanceof Error ? err.message : 'Lỗi khi đăng', 'cms_error');
+    throw new PublishError(
+      err instanceof Error ? err.message : 'Lỗi khi đăng',
+      'cms_error',
+      err instanceof SafeFetchNetworkError && err.notSent,
+    );
   }
 }

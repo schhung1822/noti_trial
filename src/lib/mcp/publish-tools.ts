@@ -30,6 +30,7 @@ import {
   lineChanges,
   type PublishPlan,
 } from '@/lib/publish/confirmed';
+import { PublishError } from '@/lib/publish/run';
 import { scoreAeo } from '@/lib/aeo/score';
 import { scoreGeo } from '@/lib/geo/score';
 import { buildScoreInput } from '@/lib/scoring/types';
@@ -350,7 +351,21 @@ export function registerPublishTools(server: McpServer, ctx: BizContext): void {
             'confirmToken không hợp lệ, đã hết hạn, hoặc nội dung đã thay đổi từ lúc xem trước. Gọi preview_publish lại và cho người dùng xem.',
           );
         }
-        const { post, imagesNotUploaded, coverNotFeatured } = await executePublishPlan(plan);
+        let result: Awaited<ReturnType<typeof executePublishPlan>>;
+        try {
+          result = await executePublishPlan(plan);
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'Lỗi khi đăng';
+          // Nói rõ bài đã lên site chưa để trợ lý / người dùng không đăng trùng.
+          const state =
+            plan.mode === 'update'
+              ? 'Đây là lệnh cập nhật bài có sẵn nên gọi lại không tạo bài trùng.'
+              : err instanceof PublishError && err.notSent
+                ? 'Bài CHƯA được tạo trên site (lỗi ngay lúc kết nối). Sửa lỗi kết nối rồi gọi preview_publish và publish_article lại.'
+                : 'KHÔNG chắc bài đã được tạo trên site hay chưa. Nhờ người dùng kiểm tra trên site (theo tiêu đề / slug) trước khi đăng lại, tránh đăng trùng.';
+          return fail(`Đăng thất bại: ${msg} ${state}`);
+        }
+        const { post, imagesNotUploaded, coverNotFeatured } = result;
         return ok({
           published: true,
           status: plan.payload.status,

@@ -105,7 +105,7 @@ export function humanizeAiError(msg: string): string {
     return `${who} đã hết hạn mức / quá tải (429). Đổi sang AI khác (Gemini, DeepSeek, Claude) ở ô chọn AI, hoặc kiểm tra gói/billing của provider.`;
   if (/\b40[13]\b|invalid.*key|unauthor|permission|api key/i.test(m))
     return `Khóa API của ${who} không hợp lệ hoặc thiếu quyền. Kiểm tra lại ở "API Keys & AI", hoặc đổi sang AI khác.`;
-  if (/\b5\d\d\b|timeout|timed out|ETIMEDOUT|ECONNRESET|fetch failed|network/i.test(m))
+  if (/\b5\d\d\b|timeout|timed out|ETIMEDOUT|ECONNRESET|fetch failed|network|không kết nối được/i.test(m))
     return `${who} lỗi tạm thời (server bận/timeout). Thử lại sau ít phút hoặc đổi sang AI khác.`;
   return m.length > 200 ? m.slice(0, 200) + '…' : m;
 }

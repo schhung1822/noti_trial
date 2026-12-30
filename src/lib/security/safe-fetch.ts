@@ -62,6 +62,10 @@ const pinnedLookup: LookupFunction = (hostname, options, callback) => {
     for (const a of list) {
       if (isBlockedIp(a.address)) return callback(new BlockedIpError(BLOCKED_MSG), []);
     }
+    // IPv4 TRƯỚC: nhiều VPS không có (hoặc hỏng) đường IPv6 ra ngoài, trong khi DNS trả IPv6 trước
+    // (Cloudflare, Hostinger...). Thử IPv6 trước → kết nối treo/lỗi. Happy-eyeballs của Node vẫn thử
+    // IPv6 sau nếu IPv4 không được, nên máy chủ chỉ có IPv6 vẫn chạy.
+    list.sort((a, b) => (a.family === 4 ? 0 : 1) - (b.family === 4 ? 0 : 1));
     if (options.all) return callback(null, list);
     callback(null, list[0].address, list[0].family);
   });
@@ -73,7 +77,16 @@ const pinnedLookup: LookupFunction = (hostname, options, callback) => {
 // không giữ socket vô hạn (AbortSignal.timeout mỗi request vẫn là giới hạn chính; để 60s
 // vì PageSpeed API có thể mất tới ~60s mới trả header).
 const pinnedAgent = new Agent({
-  connect: { lookup: pinnedLookup, timeout: 10_000 },
+  connect: {
+    lookup: pinnedLookup,
+    timeout: 10_000,
+    // Happy-eyeballs của Node chỉ chờ MỖI địa chỉ 250ms (trừ địa chỉ cuối) rồi bỏ sang địa chỉ khác.
+    // VPS xa site (bắt tay TCP > 250ms) + site có cả IPv6 mà VPS không có đường IPv6 → mọi lần thử
+    // IPv4 bị cắt ở 250ms, địa chỉ cuối là IPv6 hỏng ngay → "fetch failed" dù curl -4 vẫn vào được.
+    // Chờ mỗi địa chỉ 3 giây: máy có IPv6 tốt vẫn nhanh, máy chỉ có IPv4 vẫn kết nối được.
+    autoSelectFamily: true,
+    autoSelectFamilyAttemptTimeout: 3_000,
+  },
   headersTimeout: 60_000,
   bodyTimeout: 60_000,
   // Tắt HTTP/2 để giữ parity với fetch global (bản cũ) — nhiều WAF/CDN/CMS hành xử khác khi bị
@@ -89,6 +102,66 @@ function findInCauseChain(e: unknown, pred: (x: unknown) => boolean): Error | un
     cur = (cur as { cause?: unknown }).cause;
   }
   return undefined;
+}
+
+// Lỗi mạng của safeFetch, kèm NGUYÊN NHÂN thật (undici chỉ báo chung "fetch failed").
+// notSent = true: hỏng ngay ở bước mở kết nối (DNS, từ chối, không có đường, chứng chỉ...) → request
+// CHẮC CHẮN chưa tới site (vd chưa tạo bài). false = không chắc (có thể site đã nhận rồi mới đứt).
+export class SafeFetchNetworkError extends Error {
+  constructor(
+    message: string,
+    readonly notSent: boolean,
+  ) {
+    super(message);
+    this.name = 'SafeFetchNetworkError';
+  }
+}
+
+const CONNECT_PHASE_CODES = new Set([
+  'ENOTFOUND',
+  'EAI_AGAIN',
+  'ECONNREFUSED',
+  'ENETUNREACH',
+  'EHOSTUNREACH',
+  'EADDRNOTAVAIL',
+  'ETIMEDOUT', // connect timeout của net (kể cả AggregateError của happy-eyeballs)
+  'UND_ERR_CONNECT_TIMEOUT',
+  'CERT_HAS_EXPIRED',
+  'UNABLE_TO_VERIFY_LEAF_SIGNATURE',
+  'UNABLE_TO_GET_ISSUER_CERT_LOCALLY',
+  'SELF_SIGNED_CERT_IN_CHAIN',
+  'DEPTH_ZERO_SELF_SIGNED_CERT',
+  'ERR_TLS_CERT_ALTNAME_INVALID',
+]);
+
+type NetErr = { code?: string; message?: string; address?: string; port?: number; errors?: unknown[] };
+
+// "ENETUNREACH 2a02:…:443; ETIMEDOUT 145.79.24.161:443" - bóc cả AggregateError (mỗi địa chỉ 1 lỗi).
+function describeNetworkCause(e: unknown): { detail: string; codes: string[] } {
+  const parts: string[] = [];
+  const codes: string[] = [];
+  const add = (x: NetErr) => {
+    if (Array.isArray(x.errors) && x.errors.length) {
+      for (const sub of x.errors) add(sub as NetErr);
+      return;
+    }
+    if (!x.code && !x.message) return;
+    if (x.code) codes.push(x.code);
+    const where = x.address ? ` ${x.address}${x.port ? `:${x.port}` : ''}` : '';
+    parts.push(x.code ? `${x.code}${where}` : `${x.message}${where}`);
+  };
+  // Lớp ngoài cùng là TypeError('fetch failed') vô nghĩa → lấy từ cause trở xuống.
+  let cur = (e as { cause?: unknown })?.cause;
+  for (let i = 0; i < 4 && cur; i++) {
+    const c = cur as NetErr & { cause?: unknown };
+    if (c.code || Array.isArray(c.errors)) {
+      add(c);
+      break;
+    }
+    cur = c.cause;
+  }
+  if (!parts.length) parts.push(e instanceof Error ? e.message : String(e));
+  return { detail: [...new Set(parts)].slice(0, 4).join('; '), codes };
 }
 
 function isTimeoutLike(e: unknown): boolean {
@@ -195,12 +268,18 @@ export async function safeFetch(
     const blocked = findInCauseChain(e, (x) => x instanceof BlockedIpError);
     if (blocked) throw new Error(blocked.message);
     // Timeout (AbortSignal.timeout / connect / headers / body) → thông báo rõ thay vì lỗi khó hiểu.
+    const { detail, codes } = describeNetworkCause(e);
+    const notSent = codes.length > 0 && codes.every((c) => CONNECT_PHASE_CODES.has(c));
     if (isTimeoutLike(e)) {
-      throw new Error(
-        'Website phản hồi quá chậm hoặc chặn kết nối từ máy chủ (timeout). Thường do tường lửa/CDN ' +
-          '(Cloudflare) hoặc plugin bảo mật chặn truy cập tự động - hãy cho phép IP máy chủ hoặc tắt ' +
-          'chế độ chặn bot cho REST API.',
+      throw new SafeFetchNetworkError(
+        `Website phản hồi quá chậm hoặc chặn kết nối từ máy chủ (timeout: ${url.hostname}, ${detail}). ` +
+          'Thường do tường lửa/CDN (Cloudflare) hoặc plugin bảo mật chặn truy cập tự động - hãy cho ' +
+          'phép IP máy chủ hoặc tắt chế độ chặn bot cho REST API.',
+        notSent,
       );
+    }
+    if (e instanceof Error && e.message === 'fetch failed') {
+      throw new SafeFetchNetworkError(`Máy chủ không kết nối được tới ${url.hostname}: ${detail}`, notSent);
     }
     throw e;
   }
