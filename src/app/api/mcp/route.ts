@@ -56,8 +56,11 @@ export async function POST(req: Request) {
   const server = createMcpServer({ userId: principal.createdBy, bizId: principal.bizId });
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined, // stateless
-    enableJsonResponse: true, // trả JSON thẳng, không mở SSE (tool đều chạy nhanh)
-    maxRequestBodySize: 1_000_000, // 1 MB: đủ cho bài ~400k ký tự
+    // trả JSON thẳng, không mở SSE (tạo ảnh AI có thể mất cả phút → reverse proxy cần chờ đủ lâu)
+    enableJsonResponse: true,
+    // 12 MB: đủ cho upload_image (ảnh ≤ 8 MB → base64 ~10.7 MB). Reverse proxy phía trước cũng
+    // phải cho qua cỡ này (nginx: client_max_body_size, mặc định chỉ 1m).
+    maxRequestBodySize: 12_000_000,
   });
   try {
     await server.connect(transport);

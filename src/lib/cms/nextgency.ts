@@ -2,7 +2,8 @@
 // tài liệu: nextgencyvite/docs/news-api.md). baseUrl = https://nextgency.vn; credentials = { apiKey }.
 // KHÁC các CMS khác:
 // - Nội dung lưu dạng MARKDOWN: gửi `contentHtml` (server tự chuyển), đọc về `content` (markdown → HTML).
-// - Ảnh đại diện là URL (`thumbnail`), không có thư viện media riêng → uploadMedia chỉ nhận URL công khai.
+// - Ảnh đại diện là URL (`thumbnail`) hoặc base64 kèm bài (`thumbnailUpload`). Không có thư viện media
+//   riêng → uploadMedia (ảnh trong bài) chỉ nhận URL công khai.
 // - Chuyên mục/tag là TÊN (không có ID) → listCategories/listTags trả id = tên.
 // - Trạng thái chỉ có `published` | `draft` (lịch đăng do worker của app xử lý).
 // - Mỗi lần ghi = 1 commit GitHub + Vercel build lại → bài hiện trên web sau ~1-2 phút.
@@ -236,7 +237,9 @@ export class NextgencyAdapter implements CmsAdapter {
     if (input.slug) body.slug = input.slug;
     if (input.contentHtml !== undefined) body.contentHtml = cleanHtml(input.contentHtml);
     if (input.metaDescription !== undefined) body.description = input.metaDescription;
-    if (input.coverImageUrl) body.thumbnail = input.coverImageUrl;
+    // Có bytes ảnh → gửi thẳng cho website tự lưu, không phụ thuộc app còn host ảnh hay không.
+    if (input.coverUpload) body.thumbnailUpload = input.coverUpload;
+    else if (input.coverImageUrl) body.thumbnail = input.coverImageUrl;
     // Chỉ đặt khi truyền rõ ràng. 'scheduled' không có trên site → để nháp (worker của app tự đăng đúng giờ).
     if (input.status) body.status = input.status === 'publish' ? 'published' : 'draft';
     if (input.categories !== undefined) body.categories = input.categories;

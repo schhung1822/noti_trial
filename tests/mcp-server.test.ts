@@ -44,12 +44,18 @@ afterAll(async () => {
 });
 
 describe('MCP server', () => {
-  it('liệt kê đủ tool, không có tool đăng/sửa/xóa', async () => {
+  it('liệt kê đủ tool, không có tool sửa chữ/xóa bài', async () => {
     const client = await connect(BIZ_A);
     const names = (await client.listTools()).tools.map((t) => t.name).sort();
     expect(names).toEqual(
       [
         'create_draft_article',
+        'generate_image',
+        'preview_publish',
+        'publish_article',
+        'search_images',
+        'set_article_images',
+        'upload_image',
         'get_article',
         'get_content_plan',
         'get_keyword_set',
@@ -61,7 +67,7 @@ describe('MCP server', () => {
         'score_content',
       ].sort(),
     );
-    expect(names.some((n) => /publish|update|delete/.test(n))).toBe(false);
+    expect(names.some((n) => /update|delete|edit/.test(n))).toBe(false);
   });
 
   it('score_content cho điểm khớp với bộ chấm của app', async () => {

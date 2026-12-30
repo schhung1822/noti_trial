@@ -205,7 +205,7 @@ describe('OAuth endpoints', () => {
       }),
     );
     expect(list.status).toBe(200);
-    expect((await list.json()).result.tools.length).toBe(10);
+    expect((await list.json()).result.tools.length).toBe(16);
 
     // Refresh → token mới; access cũ hết hiệu lực.
     const r1 = await token.POST(

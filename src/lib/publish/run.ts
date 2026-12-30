@@ -4,10 +4,12 @@
 // snapshot Revision trước khi update, rồi create/update. Server-only.
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import sharp from 'sharp';
 import { buildHreflang } from '../cms';
 import { fillMissingAltHtml } from '../content/alt';
 import { dedash } from '../content/dedash';
 import { env } from '../env';
+import { safeFetchBuffer } from '../security/safe-fetch';
 import type { CmsAdapter, CmsPost } from '../cms/types';
 import {
   buildJsonLd,
@@ -41,6 +43,8 @@ export interface RunPublishInput {
 export interface RunPublishResult {
   post: CmsPost;
   imagesNotUploaded: number;
+  // WordPress: có ảnh bìa nhưng KHÔNG đặt được làm ảnh đại diện (featured image).
+  coverNotFeatured: boolean;
 }
 
 // Lỗi có mã để route map sang HTTP code phù hợp (404 kết nối, 502 lỗi CMS).
@@ -72,27 +76,72 @@ async function resolveLocalImage(
   }
 }
 
+// Ảnh bìa là URL ngoài → tải về rồi đưa vào Media của CMS (WordPress cần id để làm featured image).
+// Chỉ nhận ảnh raster; lỗi → null (nơi gọi tự fallback).
+const REMOTE_EXT: Record<string, string> = { jpeg: 'jpg', png: 'png', webp: 'webp', gif: 'gif', heif: 'avif' };
+
+async function uploadRemoteImage(adapter: CmsAdapter, url: string): Promise<{ id?: string; url: string } | null> {
+  try {
+    const { buffer } = await safeFetchBuffer(url, { timeoutMs: 30_000 }, 15 * 1024 * 1024);
+    const ext = REMOTE_EXT[(await sharp(buffer).metadata()).format ?? ''];
+    if (!ext) return null;
+    const base = (new URL(url).pathname.split('/').pop() ?? '')
+      .replace(/\.[^.]*$/, '')
+      .replace(/[^A-Za-z0-9_-]+/g, '-')
+      .slice(0, 60);
+    return await adapter.uploadMedia({ data: buffer, filename: `${base || 'cover'}.${ext}` });
+  } catch (e) {
+    console.error('[publish] không đưa được ảnh bìa ngoài lên CMS:', e instanceof Error ? e.message : e);
+    return null;
+  }
+}
+
 // Thay MỌI ảnh local trong HTML bằng URL đã resolve (upload CMS hoặc fallback APP_URL).
 async function resolveInlineImages(
   adapter: CmsAdapter,
   html: string,
   appBase?: string,
 ): Promise<{ html: string; failed: number }> {
-  const urls = Array.from(
-    new Set([...html.matchAll(/\/generated\/[A-Za-z0-9_.-]+/g)].map((m) => m[0])),
-  );
-  let out = html;
+  // CHỈ đường dẫn tương đối "/generated/...": URL đã tuyệt đối (vd ảnh bìa fallback
+  // "{APP_URL}/generated/...") giữ nguyên, nếu không sẽ bị ghép domain lần hai thành link vỡ.
+  const LOCAL = /(?<![A-Za-z0-9.:-])\/generated\/[A-Za-z0-9_.-]+/g;
+  const resolved = new Map<string, string>();
   let failed = 0;
-  for (const u of urls) {
+  for (const u of new Set([...html.matchAll(LOCAL)].map((m) => m[0]))) {
     const r = await resolveLocalImage(adapter, u, appBase);
-    if (r) out = out.split(u).join(r.url);
+    if (r) resolved.set(u, r.url);
     else failed++;
   }
-  return { html: out, failed };
+  return { html: html.replace(LOCAL, (u) => resolved.get(u) ?? u), failed };
+}
+
+// Nextgency nhận ảnh đại diện dạng base64 kèm bài (giới hạn request 4.5MB của Vercel).
+const MAX_COVER_UPLOAD_BYTES = 3 * 1024 * 1024;
+const COVER_MIME: Record<string, string> = {
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.avif': 'image/avif',
+};
+
+async function readCoverUpload(url: string) {
+  if (/^https?:\/\//i.test(url)) return undefined;
+  const m = url.match(/\/generated\/[A-Za-z0-9_.-]+/);
+  const contentType = m ? COVER_MIME[path.extname(m[0]).toLowerCase()] : undefined;
+  if (!m || !contentType) return undefined;
+  try {
+    const data = await fs.readFile(path.join(process.cwd(), 'public', m[0]));
+    if (data.length > MAX_COVER_UPLOAD_BYTES) return undefined;
+    return { filename: path.basename(m[0]), contentType, data: data.toString('base64') };
+  } catch {
+    return undefined;
+  }
 }
 
 // APP_URL có phải host công khai (CMS ngoài tải được)? localhost/IP nội bộ → không.
-function isPublicBase(url: string): boolean {
+export function isPublicBase(url: string): boolean {
   try {
     const h = new URL(url).hostname.toLowerCase();
     if (h === 'localhost' || h.endsWith('.local') || h.endsWith('.localhost')) return false;
@@ -147,13 +196,22 @@ export async function runPublish(input: RunPublishInput): Promise<RunPublishResu
   let featuredMediaId: string | undefined;
   let coverInline = '';
   let coverPublicUrl: string | undefined;
-  if (article.coverImageUrl) {
-    const r = await resolveLocalImage(loaded.adapter, article.coverImageUrl, appBase);
+  const coverUpload =
+    loaded.record.provider === 'nextgency' && article.coverImageUrl
+      ? await readCoverUpload(article.coverImageUrl)
+      : undefined;
+  const isWordPress = loaded.record.provider === 'wordpress';
+  if (article.coverImageUrl && !coverUpload) {
+    const remote =
+      isWordPress && /^https?:\/\//i.test(article.coverImageUrl)
+        ? await uploadRemoteImage(loaded.adapter, article.coverImageUrl)
+        : null;
+    const r = remote ?? (await resolveLocalImage(loaded.adapter, article.coverImageUrl, appBase));
     if (r) {
       coverPublicUrl = r.url;
       // WordPress dùng featured media (id); Nextgency nhận ảnh đại diện dạng URL (coverImageUrl
       // → thumbnail); CMS khác chèn ảnh vào đầu bài.
-      if (loaded.record.provider === 'wordpress' && r.id) featuredMediaId = r.id;
+      if (isWordPress && r.id) featuredMediaId = r.id;
       else if (loaded.record.provider !== 'nextgency') coverInline = `<img src="${esc(r.url)}" alt="${esc(article.title)}" />\n`;
     } else imagesNotUploaded++;
   }
@@ -219,6 +277,7 @@ export async function runPublish(input: RunPublishInput): Promise<RunPublishResu
     contentHtml: finalHtml,
     featuredMediaId,
     coverImageUrl: coverPublicUrl,
+    coverUpload,
     metaDescription: article.metaDescription,
     status: article.status,
     scheduledAt: article.scheduledAt,
@@ -258,7 +317,11 @@ export async function runPublish(input: RunPublishInput): Promise<RunPublishResu
       ? await loaded.adapter.updatePost(article.cmsPostId, cmsInput)
       : await loaded.adapter.createPost(cmsInput);
     await setConnectionStatus(connectionId, 'active');
-    return { post, imagesNotUploaded };
+    return {
+      post,
+      imagesNotUploaded,
+      coverNotFeatured: isWordPress && Boolean(article.coverImageUrl) && !featuredMediaId,
+    };
   } catch (err) {
     await setConnectionStatus(connectionId, 'error');
     throw new PublishError(err instanceof Error ? err.message : 'Lỗi khi đăng', 'cms_error');

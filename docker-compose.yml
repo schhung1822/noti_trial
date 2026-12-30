@@ -14,6 +14,8 @@ services:
       # reverse-proxy; bỏ trống thì app tự suy từ X-Forwarded-Host (Caddy đặt sẵn, Nginx phải
       # tự thêm proxy_set_header X-Forwarded-Host).
       APP_URL: ${APP_URL:-}
+      # Tìm ảnh cho bài viết (tùy chọn, key miễn phí của Pexels).
+      PEXELS_API_KEY: ${PEXELS_API_KEY:-}
       # Email chủ nền tảng (superadmin) — phân tách bằng dấu phẩy. THIẾU biến này thì không ai vào
       # được trang Quản trị nền tảng /admin (kể cả owner). Lấy từ .env.
       SUPERADMIN_EMAILS: ${SUPERADMIN_EMAILS:-}

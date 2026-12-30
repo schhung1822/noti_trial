@@ -45,6 +45,8 @@ export interface CmsPostInput {
   // URL công khai của ảnh bìa - cho provider nhận ảnh đại diện dạng URL (Nextgency → thumbnail).
   // Provider khác bỏ qua (WordPress dùng featuredMediaId, còn lại ảnh bìa đã chèn vào đầu bài).
   coverImageUrl?: string;
+  // Bytes ảnh bìa (base64) cho provider nhận tải ảnh kèm bài (Nextgency → thumbnailUpload).
+  coverUpload?: { filename: string; contentType: string; data: string };
   categories?: string[];
   tags?: string[];
   // hreflang: các bản dịch khác trong cùng TranslationGroup

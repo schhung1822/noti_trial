@@ -6,6 +6,7 @@ import {
   BlockStack,
   Box,
   Button,
+  Checkbox,
   Divider,
   InlineStack,
   Text,
@@ -55,6 +56,35 @@ export function ApiTokensPanel({ bizId }: { bizId: string }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Quyền GHI của MCP (tạo ảnh + đăng bài) - áp cho cả ứng dụng OAuth lẫn API token.
+  // mcpSystemAi: cho MCP dùng key AI của hệ thống (tạo ảnh AI) - chỉ có tác dụng khi mcpActions bật.
+  type McpFlags = { mcpActions: boolean; mcpSystemAi: boolean };
+  const [mcpFlags, setMcpFlags] = useState<McpFlags | null>(null);
+  useEffect(() => {
+    void fetch(`/api/biz/${bizId}/content-settings`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: Partial<McpFlags> | null) =>
+        setMcpFlags(
+          d ? { mcpActions: d.mcpActions === true, mcpSystemAi: d.mcpSystemAi === true } : null,
+        ),
+      )
+      .catch(() => setMcpFlags(null));
+  }, [bizId]);
+
+  async function toggleMcpFlag(key: keyof McpFlags, next: boolean) {
+    setMcpFlags((cur) => (cur ? { ...cur, [key]: next } : cur));
+    setMsg(null);
+    const res = await fetch(`/api/biz/${bizId}/content-settings`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ [key]: next }),
+    }).catch(() => null);
+    if (!res?.ok) {
+      setMcpFlags((cur) => (cur ? { ...cur, [key]: !next } : cur));
+      setMsg({ ok: false, text: t('saveErr') });
+    }
+  }
 
   // Ứng dụng đã kết nối qua OAuth (Claude, ChatGPT, Cursor...) với MCP server của biz.
   const [grants, setGrants] = useState<Grant[] | null>(null);
@@ -216,6 +246,23 @@ export function ApiTokensPanel({ bizId }: { bizId: string }) {
         <Text as="p" tone="subdued" variant="bodySm">
           {t('oauthAppsHelp', { url: `${origin || 'https://your-domain'}/api/mcp` })}
         </Text>
+        {mcpFlags === null ? null : (
+          <>
+            <Checkbox
+              label={t('mcpActionsLabel')}
+              helpText={t('mcpActionsHelp')}
+              checked={mcpFlags.mcpActions}
+              onChange={(v) => void toggleMcpFlag('mcpActions', v)}
+            />
+            <Checkbox
+              label={t('mcpSystemAiLabel')}
+              helpText={t('mcpSystemAiHelp')}
+              checked={mcpFlags.mcpSystemAi}
+              disabled={!mcpFlags.mcpActions}
+              onChange={(v) => void toggleMcpFlag('mcpSystemAi', v)}
+            />
+          </>
+        )}
         {grants === null ? (
           <Text as="p" tone="subdued" variant="bodySm">
             …

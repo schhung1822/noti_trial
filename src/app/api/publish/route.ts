@@ -94,7 +94,7 @@ export async function POST(req: Request) {
 
   // Đăng ngay.
   try {
-    const { post, imagesNotUploaded } = await runPublish({ connectionId, article, alternates });
+    const { post, imagesNotUploaded, coverNotFeatured } = await runPublish({ connectionId, article, alternates });
     // Ghi lại lịch sử (không chặn kết quả nếu ghi lỗi).
     createJob({ connectionId, article, alternates, articleId, status: 'done' })
       .then((j) => updateJob(j.id, { attempts: 1, resultPostId: post.id, resultUrl: post.url }))
@@ -128,10 +128,10 @@ export async function POST(req: Request) {
       entityType: 'article',
       entityId: articleId || post.id,
       success: true,
-      metadata: { connectionId, status: article.status, imagesNotUploaded },
+      metadata: { connectionId, status: article.status, imagesNotUploaded, coverNotFeatured },
       ...eventContext(req, { userId: g.user.id, bizId: g.bizId }),
     });
-    return NextResponse.json({ published: true, post, imagesNotUploaded });
+    return NextResponse.json({ published: true, post, imagesNotUploaded, coverNotFeatured });
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Lỗi khi đăng';
     if (err instanceof PublishError && err.code === 'connection_not_found') {

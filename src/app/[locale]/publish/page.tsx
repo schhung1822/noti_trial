@@ -20,8 +20,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ExtLink } from '@/components/ui';
 import { HelpLabel } from '@/components/InfoHint';
+import { ImageLibraryModal } from '@/components/ImageLibraryModal';
 import { SheetPublishPanel } from '@/components/SheetPublishPanel';
-import { markdownToHtml } from '@/lib/content/markdown';
+import { toCmsHtml } from '@/lib/content/to-cms-html';
 import { scoreAeo } from '@/lib/aeo/score';
 import { scoreGeo } from '@/lib/geo/score';
 import { scoreSeo } from '@/lib/seo/score';
@@ -43,11 +44,6 @@ interface Term {
   name: string;
 }
 
-// HTML gửi lên CMS: bỏ ảnh placeholder chưa thay bằng URL thật.
-function toCmsHtml(md: string): string {
-  return markdownToHtml(md).replace(/<span class="md-img-ph"[\s\S]*?<\/span>/g, '');
-}
-
 export default function PublishPage() {
   const t = useTranslations();
   const locale = useLocale();
@@ -64,6 +60,7 @@ export default function PublishPage() {
   const [markdown, setMarkdown] = useState('');
   const [keyword, setKeyword] = useState('');
   const [coverImageUrl, setCoverImageUrl] = useState('');
+  const [coverPickOpen, setCoverPickOpen] = useState(false);
   const [status, setStatus] = useState<'publish' | 'draft' | 'scheduled'>('publish');
   const [schedDate, setSchedDate] = useState('');
   const [schedTime, setSchedTime] = useState('09:00');
@@ -224,11 +221,12 @@ export default function PublishPage() {
           }),
         });
       } else if (data.published) {
-        const warn =
-          data.imagesNotUploaded > 0
-            ? t('publish.imagesNotUploaded', { n: data.imagesNotUploaded })
-            : undefined;
-        setResult({ ok: true, msg: t('publish.confirm') + ' ✓', url: data.post?.url, warn });
+        const warns = [
+          data.coverNotFeatured ? t('publish.coverNotFeatured') : '',
+          data.imagesNotUploaded > 0 ? t('publish.imagesNotUploaded', { n: data.imagesNotUploaded }) : '',
+        ].filter(Boolean);
+        const warn = warns.length ? warns.join(' ') : undefined;
+        setResult({ ok: true, msg: t('publish.confirm'), url: data.post?.url, warn });
         if (draftId) {
           await fetch('/api/articles/draft', {
             method: 'POST',
@@ -240,6 +238,7 @@ export default function PublishPage() {
               metaDescription: meta,
               markdown,
               locale,
+              coverImageUrl,
               status: status === 'scheduled' ? 'draft' : 'published',
               connectionId: connId,
               cmsPostId: data.post?.id,
@@ -247,6 +246,8 @@ export default function PublishPage() {
             }),
           });
         }
+        // Có cảnh báo (ảnh chưa lên, thiếu ảnh đại diện) → ở lại trang để người dùng đọc được.
+        if (warn) return;
         // Đăng thành công → chuyển tới trang Bài viết, kèm cờ để hiện thông báo góc phải.
         router.push(`/${locale}/articles?published=1`);
         return;
@@ -335,6 +336,37 @@ export default function PublishPage() {
                 />
               </BlockStack>
             </Card>
+            <div style={{ marginTop: 'var(--p-space-400)' }}>
+              <Card>
+                <BlockStack gap="300">
+                  <Text as="h2" variant="headingSm">
+                    {t('publish.coverTitle')}
+                  </Text>
+                  {coverImageUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={coverImageUrl}
+                      alt={title}
+                      style={{ display: 'block', width: '100%', maxWidth: 360, borderRadius: 8 }}
+                    />
+                  ) : (
+                    <Text as="p" tone="subdued" variant="bodySm">
+                      {t('publish.coverNone')}
+                    </Text>
+                  )}
+                  <InlineStack gap="200">
+                    <Button onClick={() => setCoverPickOpen(true)}>
+                      {coverImageUrl ? t('publish.coverChange') : t('publish.coverPick')}
+                    </Button>
+                    {coverImageUrl ? (
+                      <Button variant="plain" tone="critical" onClick={() => setCoverImageUrl('')}>
+                        {t('publish.coverRemove')}
+                      </Button>
+                    ) : null}
+                  </InlineStack>
+                </BlockStack>
+              </Card>
+            </div>
           </Layout.Section>
 
           <Layout.Section variant="oneThird">
@@ -488,6 +520,14 @@ export default function PublishPage() {
           </Layout.Section>
         </Layout>
       </BlockStack>
+      <ImageLibraryModal
+        open={coverPickOpen}
+        onClose={() => setCoverPickOpen(false)}
+        title={t('editor.coverPickTitle')}
+        insertLabel={t('editor.coverPickUse')}
+        withAlt={false}
+        onInsert={({ url }) => setCoverImageUrl(url)}
+      />
     </Page>
   );
 }

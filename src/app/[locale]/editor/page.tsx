@@ -531,6 +531,7 @@ export default function EditorPage() {
 
   // ─── Chèn ảnh từ Thư viện ảnh vào ô soạn thảo ───
   const [imgPickOpen, setImgPickOpen] = useState(false);
+  const [coverPickOpen, setCoverPickOpen] = useState(false);
   // Vị trí con trỏ CHỐT LẠI lúc bấm nút: mở popup sẽ lấy mất focus của textarea, nên phải nhớ
   // trước, không đọc lại lúc chèn.
   const insertPosRef = useRef<number | null>(null);
@@ -2535,6 +2536,19 @@ export default function EditorPage() {
                     >
                       {t('editor.genCover')}
                     </Button>
+                    <Button disabled={imgBusy !== null} onClick={() => setCoverPickOpen(true)}>
+                      {t('editor.coverFromLibrary')}
+                    </Button>
+                    {coverImageUrl ? (
+                      <Button
+                        variant="plain"
+                        tone="critical"
+                        disabled={imgBusy !== null}
+                        onClick={() => setCoverImageUrl('')}
+                      >
+                        {t('editor.coverRemove')}
+                      </Button>
+                    ) : null}
                   </InlineStack>
                   {imgBusy === 'cover' ? (
                     <AiWorking text={t('editor.aiCover')} progress="indeterminate" />
@@ -2906,6 +2920,17 @@ export default function EditorPage() {
         onClose={() => setImgPickOpen(false)}
         onInsert={insertPickedImage}
         defaultAlt={pickDefaultAlt}
+      />
+      <ImageLibraryModal
+        open={coverPickOpen}
+        onClose={() => setCoverPickOpen(false)}
+        title={t('editor.coverPickTitle')}
+        insertLabel={t('editor.coverPickUse')}
+        withAlt={false}
+        onInsert={({ url }) => {
+          setCoverGallery((g) => (g.includes(url) ? g : [url, ...g]));
+          setCoverImageUrl(url);
+        }}
       />
 
       {/* Lightbox: xem ảnh AI phóng to. Click nền hoặc Esc để đóng. */}

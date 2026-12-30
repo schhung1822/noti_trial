@@ -4,7 +4,8 @@
 //   • Thư viện — ảnh của biz hiện tại (AI tạo + đã tải lên), lấy từ /api/image-library.
 //   • Tải lên  — chọn file từ máy; server tự nén sang WebP (q72, rộng tối đa 1600px) rồi thêm vào
 //     thư viện, nên không cần xử lý ảnh ở client.
-// Chọn xong trả về { url, alt } cho nơi gọi tự quyết định chèn thế nào.
+// Chọn xong trả về { url, alt } cho nơi gọi tự quyết định chèn thế nào. Dùng được cho ẢNH BÌA:
+// truyền title / insertLabel đã dịch và withAlt={false}.
 import {
   Banner,
   BlockStack,
@@ -37,12 +38,20 @@ export function ImageLibraryModal({
   onClose,
   onInsert,
   defaultAlt = '',
+  title,
+  insertLabel,
+  withAlt = true,
 }: {
   open: boolean;
   onClose: () => void;
   onInsert: (img: { url: string; alt: string }) => void;
   /** Alt gợi ý sẵn (vd mô tả của ô ảnh trống đang thay) — ưu tiên hơn tên file trong thư viện. */
   defaultAlt?: string;
+  /** Tiêu đề / nhãn nút chọn (đã dịch) - mặc định là "Chèn ảnh vào bài". */
+  title?: string;
+  insertLabel?: string;
+  /** false → ẩn ô mô tả ảnh (ảnh bìa dùng tiêu đề bài làm alt). */
+  withAlt?: boolean;
 }) {
   const t = useTranslations('editor');
   const [tab, setTab] = useState(0);
@@ -137,10 +146,10 @@ export function ImageLibraryModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={t('imgPickTitle')}
+      title={title ?? t('imgPickTitle')}
       size="large"
       primaryAction={{
-        content: t('imgPickInsert'),
+        content: insertLabel ?? t('imgPickInsert'),
         disabled: !picked,
         onAction: () => {
           if (!picked) return;
@@ -237,7 +246,7 @@ export function ImageLibraryModal({
                     );
                   })}
                 </div>
-                {picked ? (
+                {picked && withAlt ? (
                   <TextField
                     label={t('imgPickAltLabel')}
                     value={alt}

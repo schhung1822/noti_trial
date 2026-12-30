@@ -8,7 +8,8 @@ import { memberRole } from '@/lib/store/biz';
 
 export const dynamic = 'force-dynamic';
 
-// Cấu hình nội dung theo biz: bật/tắt "bắt buộc duyệt" + "giọng thương hiệu" (brand voice).
+// Cấu hình nội dung theo biz: bật/tắt "bắt buộc duyệt", "giọng thương hiệu" (brand voice) và
+// "cho trợ lý AI (MCP) tạo ảnh + đăng bài", "cho MCP dùng key AI của hệ thống".
 // Chỉ chủ/quản trị mới xem/sửa. Dữ liệu nằm trong article-config.json của biz.
 async function requireManager(bizId: string) {
   const g = await guard();
@@ -25,12 +26,19 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
   const chk = await requireManager(params.id);
   if ('error' in chk) return chk.error;
   const cfg = await runWithBiz({ userId: chk.userId, bizId: params.id }, () => getArticleConfig());
-  return NextResponse.json({ requireApproval: cfg.requireApproval, brandVoice: cfg.brandVoice });
+  return NextResponse.json({
+    requireApproval: cfg.requireApproval,
+    brandVoice: cfg.brandVoice,
+    mcpActions: cfg.mcpActions,
+    mcpSystemAi: cfg.mcpSystemAi,
+  });
 }
 
 const Schema = z.object({
   requireApproval: z.boolean().optional(),
   brandVoice: z.string().max(4000).optional(),
+  mcpActions: z.boolean().optional(),
+  mcpSystemAi: z.boolean().optional(),
 });
 
 export async function POST(req: Request, props: { params: Promise<{ id: string }> }) {
@@ -59,5 +67,7 @@ export async function POST(req: Request, props: { params: Promise<{ id: string }
     ok: true,
     requireApproval: cfg.requireApproval,
     brandVoice: cfg.brandVoice,
+    mcpActions: cfg.mcpActions,
+    mcpSystemAi: cfg.mcpSystemAi,
   });
 }

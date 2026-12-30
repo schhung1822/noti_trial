@@ -6,6 +6,7 @@ import { bizEligibility } from '../oauth/authorize';
 import { ACCESS_TOKEN_PREFIX } from '../oauth/config';
 import { resolveAccessToken, touchGrant } from '../oauth/store';
 import { resolveToken, touchToken, type ApiTokenRecord } from '../store/api-tokens';
+import { getBiz } from '../store/biz';
 
 export type BearerAuth = { token: ApiTokenRecord } | { response: NextResponse };
 
@@ -43,6 +44,10 @@ export async function mcpBearerAuth(req: Request): Promise<McpAuth> {
   }
   const a = await bearerAuth(req);
   if ('response' in a) return a;
+  // Biz bị quản trị nền tảng tạm khóa → API token cũng không dùng MCP được (giống token OAuth).
+  if ((await getBiz(a.token.bizId))?.suspended) {
+    return { response: NextResponse.json({ error: 'Biz đang bị tạm khóa.' }, { status: 403 }) };
+  }
   return { principal: { id: a.token.id, bizId: a.token.bizId, createdBy: a.token.createdBy, kind: 'api_token' } };
 }
 

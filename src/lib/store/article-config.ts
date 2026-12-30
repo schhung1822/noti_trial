@@ -24,6 +24,12 @@ export interface ArticleConfig {
   // Bắt buộc bài phải được người có quyền đăng PHÊ DUYỆT trước khi đăng lên CMS. Khi bật,
   // người KHÔNG phải chủ/quản trị chỉ đăng được bài đã có approved=true. Mặc định tắt.
   requireApproval: boolean;
+  // Cho trợ lý AI (MCP) chèn ảnh, tạo ảnh AI và đăng bài lên site đã kết nối. Mặc định TẮT: các
+  // token / ứng dụng đã cấp quyền trước đây không tự có thêm quyền ghi.
+  mcpActions: boolean;
+  // Cho MCP dùng API key AI CỦA HỆ THỐNG (generate_image - tốn hạn mức/chi phí AI của biz). Mặc
+  // định TẮT: trợ lý AI tự lo ảnh (search_images / upload_image / URL ảnh công khai).
+  mcpSystemAi: boolean;
   // Giọng thương hiệu (brand voice): tông giọng/thuật ngữ/điều cấm - nhét vào prompt AI khi
   // viết/tối ưu/bản địa hóa để nội dung đồng nhất giọng. Rỗng = không áp.
   brandVoice: string;
@@ -55,6 +61,8 @@ export async function getArticleConfig(): Promise<ArticleConfig> {
     jsonLd: normJsonLd(saved.jsonLd),
     maxTokens: normMaxTokens(saved.maxTokens),
     requireApproval: saved.requireApproval === true, // mặc định tắt
+    mcpActions: saved.mcpActions === true, // mặc định tắt
+    mcpSystemAi: saved.mcpSystemAi === true, // mặc định tắt
     brandVoice: typeof saved.brandVoice === 'string' ? saved.brandVoice.slice(0, 4000) : '',
   };
 }
@@ -67,6 +75,8 @@ export async function saveArticleConfig(patch: Partial<ArticleConfig>): Promise<
       jsonLd: normJsonLd(patch.jsonLd ?? cur.jsonLd),
       maxTokens: normMaxTokens(patch.maxTokens ?? cur.maxTokens),
       requireApproval: patch.requireApproval ?? cur.requireApproval ?? false,
+      mcpActions: patch.mcpActions ?? cur.mcpActions ?? false,
+      mcpSystemAi: patch.mcpSystemAi ?? cur.mcpSystemAi ?? false,
       brandVoice:
         (typeof patch.brandVoice === 'string' ? patch.brandVoice : cur.brandVoice ?? '').slice(
           0,

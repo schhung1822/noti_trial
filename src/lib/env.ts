@@ -30,6 +30,9 @@ export const env = {
   googleClientId: get('GOOGLE_CLIENT_ID'),
   googleClientSecret: get('GOOGLE_CLIENT_SECRET'),
 
+  // Tìm ảnh cho bài viết (MCP search_images). Thiếu → dùng Openverse (giới hạn rất thấp).
+  pexelsKey: get('PEXELS_API_KEY'),
+
   // URL công khai của app (VD https://app.example.com). Dùng để CMS không upload được
   // bytes (Shopify/Wix) tham chiếu ảnh app tự sinh qua {APP_URL}/generated/... . Bỏ "/" cuối.
   appUrl: get('APP_URL')?.replace(/\/+$/, ''),

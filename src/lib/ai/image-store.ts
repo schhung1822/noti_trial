@@ -29,7 +29,8 @@ export async function saveGeneratedImage(
   hint?: string,
   // format: 'webp' (mặc định, ảnh nội dung — nhẹ) | 'jpeg' (ẢNH BÌA CHIA SẺ: Facebook/Zalo không
   // phải lúc nào cũng render WebP nên dùng JPEG cho chắc). maxWidth: giới hạn bề rộng (OG nên ~1200).
-  opts?: { format?: 'webp' | 'jpeg'; maxWidth?: number },
+  // kind: nguồn ghi vào Thư viện ảnh - 'ai' (mặc định) hoặc 'upload' (ảnh tải về từ ngoài).
+  opts?: { format?: 'webp' | 'jpeg'; maxWidth?: number; kind?: 'ai' | 'upload' },
 ): Promise<string> {
   const dir = path.join(process.cwd(), 'public', 'generated');
   await fs.mkdir(dir, { recursive: true });
@@ -54,6 +55,6 @@ export async function saveGeneratedImage(
   }
   await fs.writeFile(path.join(dir, name), out);
   // Ghi nhận vào Thư viện ảnh (best-effort — không chặn việc lưu ảnh nếu index lỗi).
-  await registerImage(name, 'ai', hint).catch(() => {});
+  await registerImage(name, opts?.kind ?? 'ai', hint).catch(() => {});
   return `/generated/${name}`;
 }
